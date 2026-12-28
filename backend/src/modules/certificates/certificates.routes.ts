@@ -223,8 +223,12 @@ router.post(
   validate(batchSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const workshop = await assertWorkshopReadyForCertificates(req.body.workshopId);
-      assertCanManageWorkshop(req.user!, workshop);
+      const existingWorkshop = await WorkshopModel.findById(req.body.workshopId);
+      if (!existingWorkshop) {
+        throw new AppError('Workshop not found', 404, 'WORKSHOP_NOT_FOUND');
+      }
+      assertCanManageWorkshop(req.user!, existingWorkshop);
+      const workshop = await assertWorkshopReadyForCertificates(existingWorkshop._id);
 
       const registrations = await RegistrationModel.find({
         workshopId: workshop._id,
@@ -594,7 +598,10 @@ router.get(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const filter: Record<string, unknown> = {};
-      if (typeof req.query.workshopId === 'string' && Types.ObjectId.isValid(req.query.workshopId)) {
+      if (typeof req.query.workshopId === 'string') {
+        if (!Types.ObjectId.isValid(req.query.workshopId)) {
+          throw new AppError('Invalid workshop ID', 400, 'INVALID_ID');
+        }
         const workshop = await WorkshopModel.findById(req.query.workshopId);
         if (!workshop) throw new AppError('Workshop not found', 404, 'WORKSHOP_NOT_FOUND');
         assertCanManageWorkshop(req.user!, workshop);

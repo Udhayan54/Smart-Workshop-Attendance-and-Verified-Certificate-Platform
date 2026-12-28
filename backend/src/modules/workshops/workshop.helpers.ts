@@ -1,4 +1,5 @@
 import { AppError } from '../../common/errors/AppError';
+import { ISession } from '../sessions/session.model';
 import { IUser } from '../users/user.model';
 import { IWorkshop } from './workshop.model';
 
@@ -9,6 +10,26 @@ export function isStaffAssignedToWorkshop(user: IUser, workshop: IWorkshop): boo
     return workshop.coordinatorIds.some((id) => id.toString() === uid);
   }
   if (user.role === 'Trainer') {
+    return workshop.trainerIds.some((id) => id.toString() === uid);
+  }
+  return false;
+}
+
+export function isStaffAssignedToSession(
+  user: IUser,
+  workshop: IWorkshop,
+  session: ISession
+): boolean {
+  const uid = user._id.toString();
+  if (user.role === 'Administrator') return true;
+  if (user.role === 'Coordinator') {
+    return workshop.coordinatorIds.some((id) => id.toString() === uid);
+  }
+  if (user.role === 'Trainer') {
+    // Session-level trainer overrides workshop-level trainer assignment.
+    if (session.trainerId) {
+      return session.trainerId.toString() === uid;
+    }
     return workshop.trainerIds.some((id) => id.toString() === uid);
   }
   return false;

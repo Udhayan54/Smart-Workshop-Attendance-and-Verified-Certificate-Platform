@@ -8,7 +8,7 @@ import { logAudit } from '../../common/utils/audit';
 import { sendSuccess } from '../../common/utils/response';
 import { RegistrationModel } from '../registrations/registration.model';
 import { SessionModel } from '../sessions/session.model';
-import { assertCanManageWorkshop, isStaffAssignedToWorkshop } from '../workshops/workshop.helpers';
+import { assertCanManageWorkshop, isStaffAssignedToSession } from '../workshops/workshop.helpers';
 import { WorkshopModel } from '../workshops/workshop.model';
 import { ATTENDANCE_STATUSES, AttendanceModel } from './attendance.model';
 
@@ -105,7 +105,7 @@ router.post(
       if (!workshop) {
         throw new AppError('Workshop not found', 404, 'WORKSHOP_NOT_FOUND');
       }
-      if (!isStaffAssignedToWorkshop(req.user!, workshop)) {
+      if (!isStaffAssignedToSession(req.user!, workshop, session)) {
         throw new AppError('You are not assigned to this workshop/session', 403, 'WORKSHOP_ACCESS_DENIED');
       }
 
@@ -187,7 +187,7 @@ router.post(
       if (!workshop) {
         throw new AppError('Workshop not found', 404, 'WORKSHOP_NOT_FOUND');
       }
-      if (!isStaffAssignedToWorkshop(req.user!, workshop)) {
+      if (!isStaffAssignedToSession(req.user!, workshop, session)) {
         throw new AppError('You are not assigned to this workshop/session', 403, 'WORKSHOP_ACCESS_DENIED');
       }
 
@@ -382,8 +382,8 @@ router.get(
       if (!workshop) {
         throw new AppError('Workshop not found', 404, 'WORKSHOP_NOT_FOUND');
       }
-      if (!isStaffAssignedToWorkshop(req.user!, workshop)) {
-        throw new AppError('You are not assigned to this workshop', 403, 'WORKSHOP_ACCESS_DENIED');
+      if (!isStaffAssignedToSession(req.user!, workshop, session)) {
+        throw new AppError('You are not assigned to this workshop/session', 403, 'WORKSHOP_ACCESS_DENIED');
       }
 
       const [registrations, records] = await Promise.all([

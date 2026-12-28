@@ -102,20 +102,8 @@ describe('Phases 3–8 – Full Backend Integration & E2E Workflow', () => {
 
   before(async () => {
     await mongoose.connect(process.env.MONGODB_URI!);
-    await Promise.all([
-      UserModel.deleteMany({}),
-      CategoryModel.deleteMany({}),
-      WorkshopModel.deleteMany({}),
-      SessionModel.deleteMany({}),
-      RegistrationModel.deleteMany({}),
-      AttendanceModel.deleteMany({}),
-      CertificateModel.deleteMany({}),
-      NotificationModel.deleteMany({}),
-      TicketModel.deleteMany({}),
-      ContentModel.deleteMany({}),
-      SettingsModel.deleteMany({}),
-      AuditLogModel.deleteMany({}),
-    ]);
+    await mongoose.connection.dropDatabase();
+    void AuditLogModel;
 
     await UserModel.create({
       name: 'Root Admin',

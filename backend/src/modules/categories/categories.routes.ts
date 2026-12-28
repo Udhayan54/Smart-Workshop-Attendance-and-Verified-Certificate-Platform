@@ -1,11 +1,15 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
+import { env } from '../../config/env';
 import { AppError } from '../../common/errors/AppError';
 import { requireAuth, requireCsrf, requireRoles } from '../../common/middleware/auth.middleware';
+import { hashToken } from '../../common/utils/crypto';
 import { validate } from '../../common/middleware/validate';
 import { logAudit } from '../../common/utils/audit';
 import { sendSuccess } from '../../common/utils/response';
+import { SessionAuthModel } from '../auth/sessionAuth.model';
+import { UserModel } from '../users/user.model';
 import { CategoryModel } from './category.model';
 
 const router = Router();
@@ -39,7 +43,26 @@ const updateCategorySchema = z.object({
 
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const includeInactive = req.query.includeInactive === 'true';
+    let includeInactive = false;
+    if (req.query.includeInactive === 'true') {
+      const rawSessionId = req.cookies?.[env.SESSION_NAME];
+      if (typeof rawSessionId === 'string' && rawSessionId.length > 0) {
+        const session = await SessionAuthModel.findOne({
+          tokenHash: hashToken(rawSessionId),
+          revokedAt: null,
+          expiresAt: { $gt: new Date() },
+        });
+        if (session) {
+          const user = await UserModel.findById(session.userId);
+          if (user && user.status === 'active' && user.role === 'Administrator') {
+            includeInactive = true;
+          }
+        }
+      }
+      if (!includeInactive) {
+        throw new AppError('Administrator access required to view inactive categories', 403, 'FORBIDDEN');
+      }
+    }
     const filter = includeInactive ? {} : { isActive: true };
     const categories = await CategoryModel.find(filter).sort({ name: 1 });
     sendSuccess(res, { categories }, 'Categories retrieved successfully', 200);

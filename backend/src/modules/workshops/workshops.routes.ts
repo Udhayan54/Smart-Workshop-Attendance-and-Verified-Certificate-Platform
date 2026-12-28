@@ -45,7 +45,9 @@ const createWorkshopSchema = z.object({
 });
 
 const updateWorkshopSchema = z.object({
-  body: createWorkshopSchema.shape.body.partial(),
+  body: createWorkshopSchema.shape.body
+    .omit({ trainerIds: true, coordinatorIds: true })
+    .partial(),
 });
 
 const assignStaffSchema = z.object({

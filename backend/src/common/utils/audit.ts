@@ -76,16 +76,29 @@ const auditLogSchema = new Schema<IAuditLog>(
 auditLogSchema.index({ createdAt: -1 });
 auditLogSchema.index({ entityType: 1, entityId: 1, createdAt: -1 });
 
-// Audit logs are immutable: block update/delete hooks at schema level.
-auditLogSchema.pre('updateOne', function () {
+// Audit logs are strictly append-only: block all save updates, mutations, and deletes at schema level.
+const blockModify = function () {
   throw new Error('Audit logs are immutable and cannot be modified');
-});
-auditLogSchema.pre('findOneAndUpdate', function () {
-  throw new Error('Audit logs are immutable and cannot be modified');
-});
-auditLogSchema.pre('deleteOne', function () {
+};
+const blockDelete = function () {
   throw new Error('Audit logs are immutable and cannot be deleted');
+};
+
+auditLogSchema.pre('save', function (next) {
+  if (!this.isNew) {
+    next(new Error('Audit logs are immutable and cannot be modified'));
+    return;
+  }
+  next();
 });
+auditLogSchema.pre('updateOne', blockModify);
+auditLogSchema.pre('updateMany', blockModify);
+auditLogSchema.pre('replaceOne', blockModify);
+auditLogSchema.pre('findOneAndUpdate', blockModify);
+auditLogSchema.pre('findOneAndReplace', blockModify);
+auditLogSchema.pre('deleteOne', { document: true, query: true }, blockDelete);
+auditLogSchema.pre('deleteMany', blockDelete);
+auditLogSchema.pre('findOneAndDelete', blockDelete);
 
 export const AuditLogModel = model<IAuditLog>('AuditLog', auditLogSchema);
 

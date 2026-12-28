@@ -8,6 +8,7 @@ import { logAudit } from '../../common/utils/audit';
 import { sendSuccess } from '../../common/utils/response';
 import { assertCanManageWorkshop, isStaffAssignedToWorkshop } from '../workshops/workshop.helpers';
 import { WorkshopModel } from '../workshops/workshop.model';
+import { UserModel } from '../users/user.model';
 import { SESSION_STATUSES, SessionModel } from './session.model';
 
 const router = Router();
@@ -66,7 +67,13 @@ router.get(
         }
         filter.workshopId = workshop._id;
       } else if (req.user!.role === 'Trainer') {
-        filter.trainerId = req.user!._id;
+        const assignedWorkshops = await WorkshopModel.find({
+          trainerIds: req.user!._id,
+        }).select('_id');
+        filter.$or = [
+          { trainerId: req.user!._id },
+          { trainerId: null, workshopId: { $in: assignedWorkshops.map((w) => w._id) } },
+        ];
       } else if (req.user!.role === 'Coordinator') {
         const assignedWorkshops = await WorkshopModel.find({
           coordinatorIds: req.user!._id,
@@ -109,6 +116,17 @@ router.post(
         : new Date(endTime.getTime() + 15 * 60_000);
       if (checkInCloseAt <= checkInOpenAt) {
         throw new AppError('checkInCloseAt must be after checkInOpenAt', 400, 'INVALID_CHECKIN_WINDOW');
+      }
+
+      if (req.body.trainerId) {
+        const trainerUser = await UserModel.findOne({
+          _id: req.body.trainerId,
+          role: 'Trainer',
+          status: 'active',
+        }).select('_id');
+        if (!trainerUser) {
+          throw new AppError('Invalid or inactive trainerId', 400, 'INVALID_TRAINER');
+        }
       }
 
       const session = await SessionModel.create({
@@ -168,7 +186,19 @@ router.patch(
       if (req.body.title !== undefined) session.title = req.body.title;
       if (req.body.description !== undefined) session.description = req.body.description;
       if (req.body.trainerId !== undefined) {
-        session.trainerId = req.body.trainerId ? new Types.ObjectId(req.body.trainerId) : null;
+        if (req.body.trainerId) {
+          const trainerUser = await UserModel.findOne({
+            _id: req.body.trainerId,
+            role: 'Trainer',
+            status: 'active',
+          }).select('_id');
+          if (!trainerUser) {
+            throw new AppError('Invalid or inactive trainerId', 400, 'INVALID_TRAINER');
+          }
+          session.trainerId = new Types.ObjectId(req.body.trainerId);
+        } else {
+          session.trainerId = null;
+        }
       }
       if (req.body.startTime !== undefined) session.startTime = new Date(req.body.startTime);
       if (req.body.endTime !== undefined) session.endTime = new Date(req.body.endTime);

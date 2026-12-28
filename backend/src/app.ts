@@ -4,7 +4,10 @@ import express, { Express } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import path from 'path';
+import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env';
+import { isSwaggerEnabled, swaggerSpec, swaggerUiOptions } from './config/swagger';
+import { AppError } from './common/errors/AppError';
 import { errorHandler, notFoundHandler } from './common/middleware/errorHandler';
 import { requestLogger } from './common/middleware/requestLogger';
 import { healthRouter } from './common/routes/health.routes';
@@ -24,7 +27,14 @@ export function createApp(): Express {
 
   // Disable X-Powered-By header and set security headers
   app.disable('x-powered-by');
-  app.use(helmet());
+  // Swagger UI requires inline scripts/styles on /api-docs; keep strict CSP everywhere else.
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api-docs')) {
+      helmet({ contentSecurityPolicy: false })(req, res, next);
+      return;
+    }
+    helmet()(req, res, next);
+  });
 
   // Configure CORS for apps/web and apps/admin
   app.use(
@@ -34,7 +44,7 @@ export function createApp(): Express {
           callback(null, true);
           return;
         }
-        callback(new Error('Origin not allowed by CORS'));
+        callback(new AppError('Origin not allowed by CORS', 403, 'CORS_ORIGIN_DENIED'));
       },
       credentials: true,
     })
@@ -63,6 +73,15 @@ export function createApp(): Express {
     },
   });
   app.use(env.API_PREFIX, apiLimiter);
+
+  // Swagger UI & OpenAPI JSON (enabled by default in dev/test; controlled by SWAGGER_ENABLED in production)
+  if (isSwaggerEnabled()) {
+    app.get('/api-docs.json', (_req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.status(200).send(swaggerSpec);
+    });
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
+  }
 
   // API v1 routes
   app.use(`${env.API_PREFIX}/health`, healthRouter);

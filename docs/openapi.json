@@ -24,7 +24,7 @@
     "/users/{id}": { "get": { "summary": "Get user by ID (self or Admin)", "tags": ["Users"] } },
     "/users/{id}/status": { "patch": { "summary": "Admin: update user status", "tags": ["Users"] } },
     "/categories": {
-      "get": { "summary": "List categories", "tags": ["Categories"] },
+      "get": { "summary": "List categories (?includeInactive=true requires Administrator)", "tags": ["Categories"] },
       "post": { "summary": "Admin: create category", "tags": ["Categories"] }
     },
     "/categories/{id}": {
@@ -40,7 +40,7 @@
     },
     "/workshops/{id}": {
       "get": { "summary": "Staff/Admin: get workshop details", "tags": ["Workshops"] },
-      "patch": { "summary": "Admin/Coordinator: update workshop", "tags": ["Workshops"] }
+      "patch": { "summary": "Admin/assigned Coordinator: update workshop (cannot modify staff assignments)", "tags": ["Workshops"] }
     },
     "/workshops/{id}/staff": { "patch": { "summary": "Admin: assign coordinators and trainers", "tags": ["Workshops"] } },
     "/workshops/{id}/image": {
@@ -60,7 +60,7 @@
       "post": { "summary": "Student: register for published workshop (atomic capacity)", "tags": ["Registrations"] },
       "get": { "summary": "Admin/Coordinator: list registrations", "tags": ["Registrations"] }
     },
-    "/registrations/my": { "get": { "summary": "Student: list own registrations (includes meeting link)", "tags": ["Registrations"] } },
+    "/registrations/my": { "get": { "summary": "Student: list own registrations (onlineMeetingLink only for Confirmed registrations)", "tags": ["Registrations"] } },
     "/registrations/export": { "get": { "summary": "Admin/Coordinator: export roster CSV", "tags": ["Registrations"] } },
     "/registrations/{id}/ticket": { "get": { "summary": "View QR ticket details", "tags": ["Registrations"] } },
     "/registrations/{id}/cancel": { "post": { "summary": "Cancel registration (releases seat once)", "tags": ["Registrations"] } },
@@ -103,6 +103,6 @@
       "get": { "summary": "Admin: read global platform settings", "tags": ["Settings"] },
       "patch": { "summary": "Admin: update platform settings", "tags": ["Settings"] }
     },
-    "/support/audit-logs": { "get": { "summary": "Admin: read-only searchable audit logs", "tags": ["Audit"] } }
+    "/support/audit-logs": { "get": { "summary": "Admin: read-only searchable append-only audit logs", "tags": ["Audit"] } }
   }
 }

@@ -189,7 +189,7 @@ router.post(
   }
 );
 
-// STUDENT: view own registrations (includes online meeting link for confirmed workshops)
+// STUDENT: view own registrations (includes online meeting link ONLY for Confirmed registrations)
 router.get(
   '/my',
   requireAuth,
@@ -202,7 +202,18 @@ router.get(
           select: 'title slug mode venue onlineMeetingLink timezone status cancellationCutoffAt',
         })
         .sort({ createdAt: -1 });
-      sendSuccess(res, { registrations }, 'Student registrations retrieved', 200);
+
+      const sanitized = registrations.map((reg) => {
+        const json = reg.toJSON() as Record<string, unknown>;
+        if (reg.status !== 'Confirmed' && json.workshopId && typeof json.workshopId === 'object') {
+          const workshopObj = { ...(json.workshopId as Record<string, unknown>) };
+          delete workshopObj.onlineMeetingLink;
+          json.workshopId = workshopObj;
+        }
+        return json;
+      });
+
+      sendSuccess(res, { registrations: sanitized }, 'Student registrations retrieved', 200);
     } catch (err) {
       next(err);
     }
@@ -464,7 +475,10 @@ router.get(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const filter: Record<string, unknown> = {};
-      if (typeof req.query.workshopId === 'string' && Types.ObjectId.isValid(req.query.workshopId)) {
+      if (typeof req.query.workshopId === 'string') {
+        if (!Types.ObjectId.isValid(req.query.workshopId)) {
+          throw new AppError('Invalid workshop ID', 400, 'INVALID_ID');
+        }
         const workshop = await WorkshopModel.findById(req.query.workshopId);
         if (!workshop) {
           throw new AppError('Workshop not found', 404, 'WORKSHOP_NOT_FOUND');

@@ -3,6 +3,7 @@ import { createApp } from './app';
 import { connectDatabase, disconnectDatabase } from './config/db';
 import { env } from './config/env';
 import { logger } from './config/logger';
+import { isSwaggerEnabled } from './config/swagger';
 
 let server: Server | null = null;
 
@@ -17,6 +18,7 @@ async function startServer(): Promise<void> {
           port: env.PORT,
           apiPrefix: env.API_PREFIX,
           healthUrl: `http://localhost:${env.PORT}${env.API_PREFIX}/health`,
+          ...(isSwaggerEnabled() ? { swaggerUrl: `http://localhost:${env.PORT}/api-docs` } : {}),
         },
         'Smart Workshop backend server is running'
       );

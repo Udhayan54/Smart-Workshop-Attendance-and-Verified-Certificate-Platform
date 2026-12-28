@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { Types } from 'mongoose';
+import { AppError } from '../../common/errors/AppError';
 import { requireAuth, requireRoles } from '../../common/middleware/auth.middleware';
 import { toCsv } from '../../common/utils/csv';
 import { sendSuccess } from '../../common/utils/response';
@@ -8,6 +9,7 @@ import { CertificateModel } from '../certificates/certificate.model';
 import { RegistrationModel } from '../registrations/registration.model';
 import { TicketModel } from '../support/ticket.model';
 import { UserModel } from '../users/user.model';
+import { assertCanManageWorkshop } from '../workshops/workshop.helpers';
 import { WorkshopModel } from '../workshops/workshop.model';
 
 const router = Router();
@@ -17,10 +19,21 @@ async function getScopedWorkshopIds(req: Request): Promise<Types.ObjectId[] | nu
   if (req.user!.role === 'Coordinator') {
     filter.coordinatorIds = req.user!._id;
   }
-  if (typeof req.query.workshopId === 'string' && Types.ObjectId.isValid(req.query.workshopId)) {
-    filter._id = new Types.ObjectId(req.query.workshopId);
+  if (typeof req.query.workshopId === 'string') {
+    if (!Types.ObjectId.isValid(req.query.workshopId)) {
+      throw new AppError('Invalid workshop ID', 400, 'INVALID_ID');
+    }
+    const workshop = await WorkshopModel.findById(req.query.workshopId);
+    if (!workshop) {
+      throw new AppError('Workshop not found', 404, 'WORKSHOP_NOT_FOUND');
+    }
+    assertCanManageWorkshop(req.user!, workshop);
+    filter._id = workshop._id;
   }
-  if (typeof req.query.categoryId === 'string' && Types.ObjectId.isValid(req.query.categoryId)) {
+  if (typeof req.query.categoryId === 'string') {
+    if (!Types.ObjectId.isValid(req.query.categoryId)) {
+      throw new AppError('Invalid category ID', 400, 'INVALID_ID');
+    }
     filter.categoryId = new Types.ObjectId(req.query.categoryId);
   }
   if (Object.keys(filter).length === 0) {
