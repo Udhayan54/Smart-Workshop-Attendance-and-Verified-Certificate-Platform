@@ -1,0 +1,108 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Smart Workshop Attendance and Verified Certificate Platform API",
+    "version": "1.0.0",
+    "description": "Shared REST API for apps/web (Public Website & Student Portal) and apps/admin (Admin CRM). Uses HTTP-only session cookie (sw.sid) and CSRF header (x-csrf-token) for authenticated state-changing requests."
+  },
+  "servers": [{ "url": "http://localhost:5000/api/v1" }],
+  "paths": {
+    "/health": { "get": { "summary": "Service and MongoDB health check", "tags": ["System"] } },
+    "/auth/register": { "post": { "summary": "Student self-registration (always role=Student)", "tags": ["Auth"] } },
+    "/auth/login": { "post": { "summary": "Login and issue sw.sid HTTP-only session cookie + CSRF token", "tags": ["Auth"] } },
+    "/auth/logout": { "post": { "summary": "Logout and invalidate server-side session (CSRF required)", "tags": ["Auth"] } },
+    "/auth/me": { "get": { "summary": "Get current authenticated user", "tags": ["Auth"] } },
+    "/auth/csrf": { "get": { "summary": "Rotate and retrieve CSRF token", "tags": ["Auth"] } },
+    "/auth/forgot-password": { "post": { "summary": "Request password reset link", "tags": ["Auth"] } },
+    "/auth/reset-password": { "post": { "summary": "Confirm password reset with token", "tags": ["Auth"] } },
+    "/users/me": {
+      "get": { "summary": "Get own profile", "tags": ["Users"] },
+      "patch": { "summary": "Update own profile (CSRF required)", "tags": ["Users"] }
+    },
+    "/users/staff": { "post": { "summary": "Admin: create Trainer/Coordinator/Administrator account", "tags": ["Users"] } },
+    "/users": { "get": { "summary": "Admin: list all users", "tags": ["Users"] } },
+    "/users/{id}": { "get": { "summary": "Get user by ID (self or Admin)", "tags": ["Users"] } },
+    "/users/{id}/status": { "patch": { "summary": "Admin: update user status", "tags": ["Users"] } },
+    "/categories": {
+      "get": { "summary": "List categories", "tags": ["Categories"] },
+      "post": { "summary": "Admin: create category", "tags": ["Categories"] }
+    },
+    "/categories/{id}": {
+      "get": { "summary": "Get category by ID or slug", "tags": ["Categories"] },
+      "patch": { "summary": "Admin: update category", "tags": ["Categories"] }
+    },
+    "/categories/{id}/archive": { "post": { "summary": "Admin: archive category", "tags": ["Categories"] } },
+    "/workshops/public": { "get": { "summary": "Public: list Published workshops (no meeting links)", "tags": ["Workshops"] } },
+    "/workshops/public/{idOrSlug}": { "get": { "summary": "Public: get Published workshop detail & sessions", "tags": ["Workshops"] } },
+    "/workshops": {
+      "get": { "summary": "Staff/Admin: list workshops scoped by role assignment", "tags": ["Workshops"] },
+      "post": { "summary": "Admin: create Draft workshop", "tags": ["Workshops"] }
+    },
+    "/workshops/{id}": {
+      "get": { "summary": "Staff/Admin: get workshop details", "tags": ["Workshops"] },
+      "patch": { "summary": "Admin/Coordinator: update workshop", "tags": ["Workshops"] }
+    },
+    "/workshops/{id}/staff": { "patch": { "summary": "Admin: assign coordinators and trainers", "tags": ["Workshops"] } },
+    "/workshops/{id}/image": {
+      "post": { "summary": "Admin/Coordinator: upload banner image (JPEG/PNG/WebP <= 5MB)", "tags": ["Workshops"] },
+      "get": { "summary": "Serve image for Published workshops", "tags": ["Workshops"] }
+    },
+    "/workshops/{id}/publish": { "post": { "summary": "Admin: publish workshop (requires >= 1 session)", "tags": ["Workshops"] } },
+    "/workshops/{id}/complete": { "post": { "summary": "Admin: mark workshop Completed", "tags": ["Workshops"] } },
+    "/workshops/{id}/cancel": { "post": { "summary": "Admin: cancel workshop", "tags": ["Workshops"] } },
+    "/workshops/{id}/archive": { "post": { "summary": "Admin: archive workshop", "tags": ["Workshops"] } },
+    "/sessions": {
+      "get": { "summary": "Staff/Admin: list sessions scoped by assignment", "tags": ["Sessions"] },
+      "post": { "summary": "Admin/Coordinator: create session", "tags": ["Sessions"] }
+    },
+    "/sessions/{id}": { "patch": { "summary": "Admin/Coordinator: update session", "tags": ["Sessions"] } },
+    "/registrations": {
+      "post": { "summary": "Student: register for published workshop (atomic capacity)", "tags": ["Registrations"] },
+      "get": { "summary": "Admin/Coordinator: list registrations", "tags": ["Registrations"] }
+    },
+    "/registrations/my": { "get": { "summary": "Student: list own registrations (includes meeting link)", "tags": ["Registrations"] } },
+    "/registrations/export": { "get": { "summary": "Admin/Coordinator: export roster CSV", "tags": ["Registrations"] } },
+    "/registrations/{id}/ticket": { "get": { "summary": "View QR ticket details", "tags": ["Registrations"] } },
+    "/registrations/{id}/cancel": { "post": { "summary": "Cancel registration (releases seat once)", "tags": ["Registrations"] } },
+    "/registrations/{id}/resend-email": { "post": { "summary": "Resend ticket email (max 3 attempts)", "tags": ["Registrations"] } },
+    "/attendance/check-in": { "post": { "summary": "Staff/Admin: QR ticket check-in", "tags": ["Attendance"] } },
+    "/attendance/manual": { "post": { "summary": "Staff/Admin: manual attendance marking", "tags": ["Attendance"] } },
+    "/attendance/{id}/correct": { "patch": { "summary": "Admin/Coordinator: correct attendance with reason (audited)", "tags": ["Attendance"] } },
+    "/attendance/sessions/{sessionId}/finalize": { "post": { "summary": "Admin/Coordinator: finalize session (unmarked -> Absent)", "tags": ["Attendance"] } },
+    "/attendance/sessions/{sessionId}/roster": { "get": { "summary": "Staff/Admin: session attendance roster", "tags": ["Attendance"] } },
+    "/attendance/my/{workshopId}": { "get": { "summary": "Student: own attendance & eligibility", "tags": ["Attendance"] } },
+    "/attendance/workshops/{workshopId}/eligibility": { "get": { "summary": "Admin/Coordinator: workshop eligibility list", "tags": ["Attendance"] } },
+    "/certificates/verify/{certificateId}": { "get": { "summary": "Public: verify certificate (Valid/Revoked/Not found)", "tags": ["Certificates"] } },
+    "/certificates/my": { "get": { "summary": "Student: list own certificates", "tags": ["Certificates"] } },
+    "/certificates/workshops/{workshopId}/eligible": { "get": { "summary": "Admin/Coordinator: eligible students", "tags": ["Certificates"] } },
+    "/certificates/submit-batch": { "post": { "summary": "Coordinator/Admin: submit eligible batch for approval", "tags": ["Certificates"] } },
+    "/certificates/issue": { "post": { "summary": "Admin: issue single certificate PDF", "tags": ["Certificates"] } },
+    "/certificates/issue-batch": { "post": { "summary": "Admin: batch issue eligible certificates", "tags": ["Certificates"] } },
+    "/certificates/{id}/retry": { "post": { "summary": "Admin: retry PDF generation preserving certificate ID", "tags": ["Certificates"] } },
+    "/certificates/{id}/download": { "get": { "summary": "Protected PDF download (blocked if revoked)", "tags": ["Certificates"] } },
+    "/certificates/{id}/revoke": { "post": { "summary": "Admin: revoke certificate with mandatory reason", "tags": ["Certificates"] } },
+    "/certificates": { "get": { "summary": "Admin/Coordinator: list certificates", "tags": ["Certificates"] } },
+    "/reports/dashboard": { "get": { "summary": "Dashboard summary from real DB records", "tags": ["Reports"] } },
+    "/reports/registrations": { "get": { "summary": "Registration report (JSON or ?format=csv)", "tags": ["Reports"] } },
+    "/reports/attendance": { "get": { "summary": "Attendance report (JSON or ?format=csv)", "tags": ["Reports"] } },
+    "/reports/certificates": { "get": { "summary": "Certificate report (JSON or ?format=csv)", "tags": ["Reports"] } },
+    "/support/contact": { "post": { "summary": "Public: submit contact form (rate limited + honeypot)", "tags": ["Support"] } },
+    "/support/tickets": {
+      "get": { "summary": "List tickets (Student own / Staff all)", "tags": ["Support"] },
+      "post": { "summary": "Create support ticket", "tags": ["Support"] }
+    },
+    "/support/tickets/{id}/reply": { "post": { "summary": "Reply to support ticket", "tags": ["Support"] } },
+    "/support/tickets/{id}/assign": { "patch": { "summary": "Admin/Coordinator: assign ticket", "tags": ["Support"] } },
+    "/support/tickets/{id}/resolve": { "post": { "summary": "Resolve ticket", "tags": ["Support"] } },
+    "/support/tickets/{id}/reopen": { "post": { "summary": "Reopen ticket", "tags": ["Support"] } },
+    "/support/notifications": { "get": { "summary": "List own in-app notifications", "tags": ["Notifications"] } },
+    "/support/notifications/{id}/read": { "patch": { "summary": "Mark notification as read", "tags": ["Notifications"] } },
+    "/support/content/{key}": { "get": { "summary": "Public: read published CMS content", "tags": ["Content"] } },
+    "/support/content": { "put": { "summary": "Admin: create/update CMS content", "tags": ["Content"] } },
+    "/support/settings": {
+      "get": { "summary": "Admin: read global platform settings", "tags": ["Settings"] },
+      "patch": { "summary": "Admin: update platform settings", "tags": ["Settings"] }
+    },
+    "/support/audit-logs": { "get": { "summary": "Admin: read-only searchable audit logs", "tags": ["Audit"] } }
+  }
+}

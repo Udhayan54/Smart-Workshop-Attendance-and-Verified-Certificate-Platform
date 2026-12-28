@@ -1,0 +1,237 @@
+import bcrypt from 'bcryptjs';
+import { CookieOptions, Response } from 'express';
+import { env } from '../../config/env';
+import { AppError } from '../../common/errors/AppError';
+import { generateSecureToken, hashToken } from '../../common/utils/crypto';
+import { sendMail } from '../../common/utils/mailer';
+import { CSRF_COOKIE_NAME } from '../../common/middleware/auth.middleware';
+import { IUser, PublicUser, toPublicUser, UserModel } from '../users/user.model';
+import { PasswordResetModel } from './passwordReset.model';
+import { SessionAuthModel } from './sessionAuth.model';
+
+const BCRYPT_SALT_ROUNDS = 12;
+const RESET_TOKEN_TTL_MINUTES = 30;
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  institution?: string;
+  department?: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+  userAgent?: string;
+  ipAddress?: string;
+  previousSessionToken?: string;
+}
+
+export function getSessionCookieOptions(): CookieOptions {
+  const maxAgeMs = env.SESSION_TTL_HOURS * 60 * 60 * 1000;
+  return {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE || env.NODE_ENV === 'production',
+    sameSite: env.COOKIE_SAME_SITE,
+    domain: env.COOKIE_DOMAIN || undefined,
+    path: '/',
+    maxAge: maxAgeMs,
+  };
+}
+
+export function getCsrfCookieOptions(): CookieOptions {
+  const maxAgeMs = env.SESSION_TTL_HOURS * 60 * 60 * 1000;
+  return {
+    httpOnly: false,
+    secure: env.COOKIE_SECURE || env.NODE_ENV === 'production',
+    sameSite: env.COOKIE_SAME_SITE,
+    domain: env.COOKIE_DOMAIN || undefined,
+    path: '/',
+    maxAge: maxAgeMs,
+  };
+}
+
+export function clearAuthCookies(res: Response): void {
+  const baseOptions: CookieOptions = {
+    domain: env.COOKIE_DOMAIN || undefined,
+    path: '/',
+    secure: env.COOKIE_SECURE || env.NODE_ENV === 'production',
+    sameSite: env.COOKIE_SAME_SITE,
+  };
+  res.clearCookie(env.SESSION_NAME, { ...baseOptions, httpOnly: true });
+  res.clearCookie(CSRF_COOKIE_NAME, { ...baseOptions, httpOnly: false });
+}
+
+export async function registerStudent(input: RegisterInput): Promise<PublicUser> {
+  const normalizedEmail = input.email.trim().toLowerCase();
+
+  const existing = await UserModel.findOne({ email: normalizedEmail }).lean();
+  if (existing) {
+    throw new AppError('An account with this email already exists', 409, 'EMAIL_EXISTS');
+  }
+
+  const passwordHash = await bcrypt.hash(input.password, BCRYPT_SALT_ROUNDS);
+
+  // Public registration ALWAYS assigns the Student role regardless of request payload.
+  const user = await UserModel.create({
+    name: input.name,
+    email: normalizedEmail,
+    passwordHash,
+    role: 'Student',
+    phone: input.phone ?? '',
+    institution: input.institution ?? '',
+    department: input.department ?? '',
+    status: 'active',
+  });
+
+  return toPublicUser(user);
+}
+
+export async function loginUser(input: LoginInput): Promise<{
+  user: PublicUser;
+  rawSessionToken: string;
+  rawCsrfToken: string;
+  expiresAt: Date;
+}> {
+  const normalizedEmail = input.email.trim().toLowerCase();
+
+  const user = await UserModel.findOne({ email: normalizedEmail }).select('+passwordHash');
+  if (!user) {
+    throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
+  }
+
+  if (user.status !== 'active') {
+    throw new AppError('Account is inactive or suspended', 403, 'ACCOUNT_INACTIVE');
+  }
+
+  const passwordMatches = await bcrypt.compare(input.password, user.passwordHash);
+  if (!passwordMatches) {
+    throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
+  }
+
+  // Session fixation protection: revoke any pre-existing session cookie before issuing a new one.
+  if (input.previousSessionToken) {
+    const previousHash = hashToken(input.previousSessionToken);
+    await SessionAuthModel.updateOne(
+      { tokenHash: previousHash, revokedAt: null },
+      { $set: { revokedAt: new Date() } }
+    );
+  }
+
+  const rawSessionToken = generateSecureToken(32);
+  const rawCsrfToken = generateSecureToken(32);
+  const expiresAt = new Date(Date.now() + env.SESSION_TTL_HOURS * 60 * 60 * 1000);
+
+  await SessionAuthModel.create({
+    userId: user._id,
+    tokenHash: hashToken(rawSessionToken),
+    csrfTokenHash: hashToken(rawCsrfToken),
+    userAgent: (input.userAgent ?? '').slice(0, 512),
+    ipAddress: (input.ipAddress ?? '').slice(0, 100),
+    expiresAt,
+    lastActiveAt: new Date(),
+    revokedAt: null,
+  });
+
+  return {
+    user: toPublicUser(user),
+    rawSessionToken,
+    rawCsrfToken,
+    expiresAt,
+  };
+}
+
+export async function logoutSession(sessionId: string): Promise<void> {
+  await SessionAuthModel.updateOne(
+    { _id: sessionId, revokedAt: null },
+    { $set: { revokedAt: new Date() } }
+  );
+}
+
+export async function rotateCsrfToken(sessionId: string): Promise<string> {
+  const rawCsrfToken = generateSecureToken(32);
+  await SessionAuthModel.updateOne(
+    { _id: sessionId, revokedAt: null },
+    { $set: { csrfTokenHash: hashToken(rawCsrfToken), lastActiveAt: new Date() } }
+  );
+  return rawCsrfToken;
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await UserModel.findOne({ email: normalizedEmail, status: 'active' });
+
+  // Return silently if user does not exist to prevent account enumeration.
+  if (!user) {
+    return;
+  }
+
+  // Invalidate any previous unused reset tokens for this user.
+  await PasswordResetModel.updateMany(
+    { userId: user._id, usedAt: null },
+    { $set: { usedAt: new Date() } }
+  );
+
+  const rawResetToken = generateSecureToken(32);
+  const tokenHash = hashToken(rawResetToken);
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MINUTES * 60 * 1000);
+
+  await PasswordResetModel.create({
+    userId: user._id,
+    tokenHash,
+    expiresAt,
+    usedAt: null,
+  });
+
+  const resetUrl = `${env.WEB_APP_URL}/reset-password?token=${rawResetToken}`;
+
+  await sendMail({
+    to: user.email,
+    subject: 'Password Reset Request - Smart Workshop Platform',
+    text: `You requested a password reset. Use the following link within ${RESET_TOKEN_TTL_MINUTES} minutes:\n\n${resetUrl}\n\nIf you did not request this, please ignore this email.`,
+  });
+}
+
+export async function confirmPasswordReset(
+  rawToken: string,
+  newPassword: string
+): Promise<void> {
+  const tokenHash = hashToken(rawToken);
+  const resetRecord = await PasswordResetModel.findOne({
+    tokenHash,
+    usedAt: null,
+    expiresAt: { $gt: new Date() },
+  });
+
+  if (!resetRecord) {
+    throw new AppError(
+      'Password reset token is invalid or expired',
+      400,
+      'INVALID_RESET_TOKEN'
+    );
+  }
+
+  const user = await UserModel.findById(resetRecord.userId);
+  if (!user || user.status !== 'active') {
+    throw new AppError('Account is inactive or unavailable', 400, 'ACCOUNT_INACTIVE');
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
+  await user.save();
+
+  // Invalidate used reset token.
+  resetRecord.usedAt = new Date();
+  await resetRecord.save();
+
+  // Revoke all active sessions for this user after a password reset.
+  await SessionAuthModel.updateMany(
+    { userId: user._id, revokedAt: null },
+    { $set: { revokedAt: new Date() } }
+  );
+}
+
+export function getPublicProfile(user: IUser): PublicUser {
+  return toPublicUser(user);
+}
