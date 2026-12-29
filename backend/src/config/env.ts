@@ -31,7 +31,7 @@ const envSchema = z.object({
   ADMIN_APP_URL: z.string().default('http://localhost:3001'),
   CORS_ORIGINS: z
     .string()
-    .default('http://localhost:3000,http://localhost:3001')
+    .default('http://localhost:3000,http://localhost:3001,http://localhost:5000')
     .transform((val) =>
       val
         .split(',')

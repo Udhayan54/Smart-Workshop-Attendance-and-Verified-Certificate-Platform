@@ -1,46 +1,48 @@
-import React, { useEffect, useState } from 'react';
-import { Check, Lock, QrCode, RefreshCw, Loader2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Check, Loader2, Lock, QrCode, RefreshCw, Search } from 'lucide-react';
+import { Pagination } from '../components/Pagination';
 import { AlertBanner } from '../components/StatusBanner';
-import { useAuth } from '../context/AuthContext';
 import { api, getApiErrorMessage } from '../services/api';
-import type {
-  ApiSuccessResponse,
-  AttendanceRosterItem,
-  AttendanceStatus,
-  EligibilityStudent,
-  Workshop,
-  WorkshopSession,
-} from '../types/api';
 
-export const AttendancePage: React.FC = () => {
-  const { user } = useAuth();
-  const canFinalizeOrCorrect = user?.role === 'Administrator' || user?.role === 'Coordinator';
+const PAGE_SIZE = 10;
 
-  const [workshops, setWorkshops] = useState<Workshop[]>([]);
+export const AttendancePage = () => {
+  const [workshops, setWorkshops] = useState([]);
+  const [allSessions, setAllSessions] = useState([]);
   const [selectedWorkshopId, setSelectedWorkshopId] = useState('');
-  const [sessions, setSessions] = useState<WorkshopSession[]>([]);
+  const [sessions, setSessions] = useState([]);
   const [selectedSessionId, setSelectedSessionId] = useState('');
-  const [roster, setRoster] = useState<AttendanceRosterItem[]>([]);
-  const [eligibility, setEligibility] = useState<EligibilityStudent[]>([]);
+  const [roster, setRoster] = useState([]);
+  const [eligibility, setEligibility] = useState([]);
   const [ticketToken, setTicketToken] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
 
   const [loading, setLoading] = useState(true);
   const [loadingRoster, setLoadingRoster] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
 
   useEffect(() => {
     const init = async () => {
       setLoading(true);
       try {
-        const res = await api.get<ApiSuccessResponse<{ workshops: Workshop[] }>>('/workshops');
-        const list = res.data.data.workshops;
-        setWorkshops(list);
-        if (list.length > 0) {
-          setSelectedWorkshopId(list[0]._id);
+        const [wsRes, sessRes] = await Promise.allSettled([
+          api.get('/workshops'),
+          api.get('/sessions'),
+        ]);
+        if (wsRes.status === 'rejected') {
+          setError(getApiErrorMessage(wsRes.reason, 'Failed to load workshops'));
+        } else {
+          const list = wsRes.value.data.data.workshops || [];
+          setWorkshops(list);
+          if (list.length > 0) {
+            setSelectedWorkshopId(list[0].id || list[0]._id);
+          }
         }
-      } catch (err) {
-        setError(getApiErrorMessage(err, 'Failed to load workshops'));
+        if (sessRes.status === 'fulfilled') {
+          setAllSessions(sessRes.value.data.data.sessions || []);
+        }
       } finally {
         setLoading(false);
       }
@@ -57,30 +59,26 @@ export const AttendancePage: React.FC = () => {
     const loadSessionsAndEligibility = async () => {
       setError(null);
       try {
-        const [sessRes, eligRes] = await Promise.all([
-          api.get<ApiSuccessResponse<{ sessions: WorkshopSession[] }>>('/sessions', {
-            params: { workshopId: selectedWorkshopId },
-          }),
-          canFinalizeOrCorrect
-            ? api.get<ApiSuccessResponse<{ students: EligibilityStudent[] }>>(
-                `/attendance/workshops/${selectedWorkshopId}/eligibility`
-              )
-            : Promise.resolve(null),
+        const [sessRes, eligRes] = await Promise.allSettled([
+          api.get('/sessions', { params: { workshopId: selectedWorkshopId } }),
+          api.get(`/attendance/workshops/${selectedWorkshopId}/eligibility`),
         ]);
-        const list = sessRes.data.data.sessions;
-        setSessions(list);
-        setSelectedSessionId(list[0]?._id ?? '');
-        if (eligRes) {
-          setEligibility(eligRes.data.data.students);
+        if (sessRes.status === 'fulfilled') {
+          const list = sessRes.value.data.data.sessions || [];
+          setSessions(list);
+          setSelectedSessionId(list[0]?._id || list[0]?.id || '');
+        }
+        if (eligRes.status === 'fulfilled') {
+          setEligibility(eligRes.value.data.data.students || []);
         }
       } catch (err) {
         setError(getApiErrorMessage(err, 'Failed to load sessions'));
       }
     };
     void loadSessionsAndEligibility();
-  }, [selectedWorkshopId, canFinalizeOrCorrect]);
+  }, [selectedWorkshopId]);
 
-  const loadRoster = async (sessionId: string) => {
+  const loadRoster = async (sessionId) => {
     if (!sessionId) {
       setRoster([]);
       return;
@@ -88,10 +86,9 @@ export const AttendancePage: React.FC = () => {
     setLoadingRoster(true);
     setError(null);
     try {
-      const res = await api.get<ApiSuccessResponse<{ roster: AttendanceRosterItem[] }>>(
-        `/attendance/sessions/${sessionId}/roster`
-      );
-      setRoster(res.data.data.roster);
+      const res = await api.get(`/attendance/sessions/${sessionId}/roster`);
+      setRoster(res.data.data.roster || []);
+      setPage(1);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load session roster'));
     } finally {
@@ -103,13 +100,13 @@ export const AttendancePage: React.FC = () => {
     void loadRoster(selectedSessionId);
   }, [selectedSessionId]);
 
-  const handleQrCheckIn = async (e: React.FormEvent) => {
+  const handleQrCheckIn = async (e) => {
     e.preventDefault();
     if (!selectedSessionId || !ticketToken.trim()) return;
     setError(null);
     setSuccess(null);
     try {
-      const res = await api.post<ApiSuccessResponse<{ duplicate: boolean }>>('/attendance/check-in', {
+      const res = await api.post('/attendance/check-in', {
         sessionId: selectedSessionId,
         ticketToken: ticketToken.trim(),
       });
@@ -125,7 +122,7 @@ export const AttendancePage: React.FC = () => {
     }
   };
 
-  const handleManualMark = async (registrationId: string, status: AttendanceStatus) => {
+  const handleManualMark = async (registrationId, status) => {
     if (!selectedSessionId) return;
     setError(null);
     setSuccess(null);
@@ -135,15 +132,15 @@ export const AttendancePage: React.FC = () => {
         registrationId,
         status,
       });
-      setSuccess(`Marked attendance as ${status}.`);
+      setSuccess(`Attendance marked as ${status}.`);
       await loadRoster(selectedSessionId);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to mark attendance'));
     }
   };
 
-  const handleCorrect = async (attendanceId: string, status: AttendanceStatus) => {
-    const reason = window.prompt(`Enter correction reason for changing status to ${status}:`);
+  const handleCorrect = async (attendanceId, status) => {
+    const reason = window.prompt(`Enter reason for changing attendance to ${status}:`);
     if (!reason || reason.trim().length < 3) return;
     setError(null);
     setSuccess(null);
@@ -152,10 +149,10 @@ export const AttendancePage: React.FC = () => {
         status,
         reason: reason.trim(),
       });
-      setSuccess(`Attendance corrected to ${status}.`);
+      setSuccess(`Attendance updated to ${status}.`);
       await loadRoster(selectedSessionId);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to correct attendance'));
+      setError(getApiErrorMessage(err, 'Failed to update attendance'));
     }
   };
 
@@ -164,11 +161,19 @@ export const AttendancePage: React.FC = () => {
     setError(null);
     setSuccess(null);
     try {
-      const res = await api.post<ApiSuccessResponse<{ autoMarkedAbsentCount: number }>>(
-        `/attendance/sessions/${selectedSessionId}/finalize`
-      );
+      const res = await api.post(`/attendance/sessions/${selectedSessionId}/finalize`);
       setSuccess(
-        `Session finalized. Auto-marked ${res.data.data.autoMarkedAbsentCount} unmarked student(s) as Absent.`
+        `Session finalized & approved. Auto-marked ${res.data.data.autoMarkedAbsentCount} unmarked student(s) as Absent.`
+      );
+      setSessions((prev) =>
+        prev.map((s) =>
+          (s._id || s.id) === selectedSessionId ? { ...s, status: 'Finalized' } : s
+        )
+      );
+      setAllSessions((prev) =>
+        prev.map((s) =>
+          (s._id || s.id) === selectedSessionId ? { ...s, status: 'Finalized' } : s
+        )
       );
       await loadRoster(selectedSessionId);
     } catch (err) {
@@ -176,25 +181,47 @@ export const AttendancePage: React.FC = () => {
     }
   };
 
-  const currentSession = sessions.find((s) => s._id === selectedSessionId);
+  const currentSession = sessions.find((s) => (s._id || s.id) === selectedSessionId);
+  const pendingSessionsCount = allSessions.filter(
+    (s) => s.status !== 'Finalized' && s.status !== 'Cancelled'
+  ).length;
+
+  const filteredRoster = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return roster;
+    return roster.filter(
+      (r) =>
+        (r.student?.name || '').toLowerCase().includes(q) ||
+        (r.student?.email || '').toLowerCase().includes(q) ||
+        (r.registrationRef || '').toLowerCase().includes(q)
+    );
+  }, [roster, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRoster.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedRoster = filteredRoster.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Attendance Management</h1>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Attendance Approval</h1>
           <p className="text-sm text-slate-500">
-            QR check-in, manual marking, audited corrections, and session finalization
+            Verify check-ins, approve/correct attendance records, and finalize sessions (
+            <span className="font-semibold text-amber-700">{pendingSessionsCount} pending</span>)
           </p>
         </div>
-        {canFinalizeOrCorrect && selectedSessionId && currentSession?.status !== 'Finalized' && (
+        {selectedSessionId && currentSession?.status !== 'Finalized' && (
           <button
             type="button"
             onClick={() => void handleFinalize()}
             className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 shadow-sm"
           >
             <Lock className="w-4 h-4" />
-            Finalize Session
+            Approve & Finalize Session
           </button>
         )}
       </div>
@@ -205,18 +232,18 @@ export const AttendancePage: React.FC = () => {
       {loading ? (
         <div className="flex items-center justify-center py-14 text-slate-500 gap-2">
           <Loader2 className="w-5 h-5 animate-spin text-violet-600" />
-          <span className="text-sm">Loading workshops...</span>
+          <span className="text-sm">Loading workshops & sessions...</span>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <select
               value={selectedWorkshopId}
               onChange={(e) => setSelectedWorkshopId(e.target.value)}
               className="rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-sm"
             >
               {workshops.map((w) => (
-                <option key={w._id} value={w._id}>
+                <option key={w.id || w._id} value={w.id || w._id}>
                   {w.title} ({w.status})
                 </option>
               ))}
@@ -231,12 +258,26 @@ export const AttendancePage: React.FC = () => {
                 <option value="">No sessions in this workshop</option>
               ) : (
                 sessions.map((s) => (
-                  <option key={s._id} value={s._id}>
+                  <option key={s._id || s.id} value={s._id || s.id}>
                     {s.title} ({s.status})
                   </option>
                 ))
               )}
             </select>
+
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search student or ref..."
+                className="w-full rounded-xl bg-white border border-slate-200 pl-10 pr-4 py-2 text-sm"
+              />
+            </div>
           </div>
 
           {selectedSessionId && (
@@ -250,7 +291,7 @@ export const AttendancePage: React.FC = () => {
                   type="text"
                   value={ticketToken}
                   onChange={(e) => setTicketToken(e.target.value)}
-                  placeholder="Enter or scan ticket token (TKT-...)"
+                  placeholder="Enter or scan QR ticket token (TKT-...)"
                   className="w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2 text-sm"
                 />
               </div>
@@ -259,7 +300,7 @@ export const AttendancePage: React.FC = () => {
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white"
               >
                 <Check className="w-4 h-4" />
-                QR Check-In
+                Verify QR Check-In
               </button>
               <button
                 type="button"
@@ -275,18 +316,18 @@ export const AttendancePage: React.FC = () => {
           {/* Session Roster */}
           <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">Session Roster</h2>
+              <h2 className="text-base font-semibold text-slate-900">Session Attendance Roster</h2>
               {currentSession && (
                 <span className="text-xs font-medium text-slate-500">
-                  Status: {currentSession.status}
+                  Session Status: {currentSession.status}
                 </span>
               )}
             </div>
             {loadingRoster ? (
               <div className="p-8 text-center text-sm text-slate-500">Loading roster...</div>
-            ) : roster.length === 0 ? (
+            ) : paginatedRoster.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">
-                No confirmed registrations for this session.
+                No confirmed registrations match your search.
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -297,11 +338,11 @@ export const AttendancePage: React.FC = () => {
                       <th className="px-5 py-3 font-medium">Student</th>
                       <th className="px-5 py-3 font-medium">Status</th>
                       <th className="px-5 py-3 font-medium">Method</th>
-                      <th className="px-5 py-3 font-medium text-right">Mark / Correct</th>
+                      <th className="px-5 py-3 font-medium text-right">Verify / Approve</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {roster.map((item) => (
+                    {paginatedRoster.map((item) => (
                       <tr key={item.registrationId} className="hover:bg-slate-50/70">
                         <td className="px-5 py-3.5 font-mono text-xs">{item.registrationRef}</td>
                         <td className="px-5 py-3.5">
@@ -314,32 +355,30 @@ export const AttendancePage: React.FC = () => {
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-xs text-slate-500">{item.method ?? '—'}</td>
-                        <td className="px-5 py-3.5 text-right space-x-1.5">
-                          {item.attendanceId === null ? (
-                            (['Present', 'Absent', 'Excused'] as AttendanceStatus[]).map((st) => (
-                              <button
-                                key={st}
-                                type="button"
-                                onClick={() => void handleManualMark(item.registrationId, st)}
-                                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                              >
-                                {st}
-                              </button>
-                            ))
-                          ) : canFinalizeOrCorrect ? (
-                            (['Present', 'Absent', 'Excused'] as AttendanceStatus[])
-                              .filter((st) => st !== item.status)
-                              .map((st) => (
+                        <td className="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                          {item.attendanceId === null
+                            ? ['Present', 'Absent', 'Excused'].map((st) => (
                                 <button
                                   key={st}
                                   type="button"
-                                  onClick={() => void handleCorrect(item.attendanceId!, st)}
-                                  className="rounded-lg border border-amber-200 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-50"
+                                  onClick={() => void handleManualMark(item.registrationId, st)}
+                                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                                 >
-                                  Correct → {st}
+                                  {st}
                                 </button>
                               ))
-                          ) : null}
+                            : ['Present', 'Absent', 'Excused']
+                                .filter((st) => st !== item.status)
+                                .map((st) => (
+                                  <button
+                                    key={st}
+                                    type="button"
+                                    onClick={() => void handleCorrect(item.attendanceId, st)}
+                                    className="rounded-lg border border-amber-200 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-50"
+                                  >
+                                    Set {st}
+                                  </button>
+                                ))}
                         </td>
                       </tr>
                     ))}
@@ -347,10 +386,16 @@ export const AttendancePage: React.FC = () => {
                 </table>
               </div>
             )}
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredRoster.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+            />
           </div>
 
-          {/* Eligibility Summary */}
-          {canFinalizeOrCorrect && eligibility.length > 0 && (
+          {eligibility.length > 0 && (
             <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden">
               <div className="px-6 py-4 border-b border-slate-100">
                 <h2 className="text-base font-semibold text-slate-900">

@@ -36,11 +36,16 @@ export function createApp(): Express {
     helmet()(req, res, next);
   });
 
-  // Configure CORS for apps/web and apps/admin
+  // Configure CORS for apps/web, apps/admin, and same-origin Swagger UI when enabled
+  const allowedOrigins = new Set(env.CORS_ORIGINS);
+  if (isSwaggerEnabled()) {
+    allowedOrigins.add(`http://localhost:${env.PORT}`);
+    allowedOrigins.add(`http://127.0.0.1:${env.PORT}`);
+  }
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || env.CORS_ORIGINS.includes(origin)) {
+        if (!origin || allowedOrigins.has(origin)) {
           callback(null, true);
           return;
         }

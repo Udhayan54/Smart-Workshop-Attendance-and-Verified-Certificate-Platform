@@ -150,6 +150,82 @@ describe('Swagger UI Integration, 17-Step Workflow & Negative Testing', () => {
     assert.equal(operationCount, 78, `Expected 78 documented operations, got ${operationCount}`);
   });
 
+  it('allows trusted origins (3000, 3001, 5000) with credentials, blocks untrusted origins, and completes Swagger login + CSRF flow', async () => {
+    // Trusted origins accepted with exact ACAO and ACAC: true (never wildcard)
+    for (const trustedOrigin of [
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'http://localhost:5000',
+    ]) {
+      const res = await fetch(`${baseUrl}/health`, {
+        headers: { Origin: trustedOrigin },
+      });
+      assert.equal(res.status, 200, `Expected 200 for trusted origin ${trustedOrigin}`);
+      assert.equal(res.headers.get('access-control-allow-origin'), trustedOrigin);
+      assert.equal(res.headers.get('access-control-allow-credentials'), 'true');
+    }
+
+    // Untrusted origin rejected with 403 CORS_ORIGIN_DENIED
+    const untrustedRes = await fetch(`${baseUrl}/health`, {
+      headers: { Origin: 'https://untrusted.example.com' },
+    });
+    assert.equal(untrustedRes.status, 403);
+    const untrustedBody = (await untrustedRes.json()) as {
+      success: boolean;
+      error: { code: string };
+    };
+    assert.equal(untrustedBody.success, false);
+    assert.equal(untrustedBody.error.code, 'CORS_ORIGIN_DENIED');
+
+    // Swagger-origin login succeeds and issues session + CSRF cookies
+    const loginRes = await fetch(`${baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost:5000',
+      },
+      body: JSON.stringify({ email: 'admin@sw.test', password: 'AdminPass123' }),
+    });
+    assert.equal(loginRes.status, 200);
+    assert.equal(loginRes.headers.get('access-control-allow-origin'), 'http://localhost:5000');
+    assert.equal(loginRes.headers.get('access-control-allow-credentials'), 'true');
+
+    const cookies = extractCookies(loginRes);
+    assert.match(cookies, /sw\.sid=/);
+    assert.match(cookies, /sw\.csrf=/);
+    const loginBody = (await loginRes.json()) as { data: { csrfToken: string } };
+    const csrfToken = loginBody.data.csrfToken;
+    assert.ok(csrfToken.length >= 32);
+
+    // Authenticated state-changing request WITHOUT CSRF token is rejected (403)
+    const noCsrfRes = await fetch(`${baseUrl}/users/me`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost:5000',
+        Cookie: cookies,
+      },
+      body: JSON.stringify({ institution: 'Test Org' }),
+    });
+    assert.equal(noCsrfRes.status, 403);
+
+    // Authenticated state-changing request WITH valid CSRF token succeeds (200)
+    const withCsrfRes = await fetch(`${baseUrl}/users/me`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost:5000',
+        Cookie: cookies,
+        'x-csrf-token': csrfToken,
+      },
+      body: JSON.stringify({ institution: 'Test Org' }),
+    });
+    assert.equal(withCsrfRes.status, 200);
+
+    // Update global admin context since re-login revoked previous session
+    admin = { ...admin, cookie: cookies, csrf: csrfToken };
+  });
+
   it('executes complete 17-step workflow and all required negative tests', async () => {
     // Negative: Invalid login credentials -> 401
     const badLogin = await fetch(`${baseUrl}/auth/login`, {

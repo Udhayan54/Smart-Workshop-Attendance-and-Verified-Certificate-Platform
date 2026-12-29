@@ -85,9 +85,28 @@ export function getApiErrorMessage(
   fallback = 'An unexpected error occurred'
 ) {
   if (axios.isAxiosError(err)) {
-    const apiMessage = err.response?.data?.error?.message;
+    const data = err.response?.data;
+    const apiMessage = data?.error?.message || data?.message;
+    const details = data?.error?.details;
+
+    if (Array.isArray(details) && details.length > 0) {
+      const detailText = details
+        .map((d) => (d?.message ? d.message : null))
+        .filter(Boolean)
+        .join(' ');
+      if (detailText) {
+        return apiMessage ? `${apiMessage}: ${detailText}` : detailText;
+      }
+    }
 
     if (apiMessage) return apiMessage;
+
+    if (!err.response && err.code === 'ERR_NETWORK') {
+      const base =
+        import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+      return `Unable to reach backend server (${base}). Ensure the backend is running.`;
+    }
+
     if (err.message) return err.message;
   }
 
