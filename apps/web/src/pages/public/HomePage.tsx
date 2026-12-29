@@ -149,7 +149,7 @@ export function HomePage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                to={isAuthenticated && isStudent ? '/dashboard' : '/login'}
+                to={isAuthenticated && isStudent ? '/student/dashboard' : '/login'}
                 className="btn-secondary w-full px-6 py-3 text-base sm:w-auto"
               >
                 {isAuthenticated && isStudent ? 'Go to Student Portal' : 'Login'}

@@ -36,6 +36,9 @@ export function CoordinatorAttendanceReviewPage() {
 
   useEffect(() => {
     void loadData();
+    const onFocus = () => void loadData();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
   }, [loadData]);
 
   const openRoster = async (item: AttendanceHistoryItem) => {

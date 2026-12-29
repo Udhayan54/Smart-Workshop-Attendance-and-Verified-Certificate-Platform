@@ -31,7 +31,7 @@ function renderLoginPage(initialEntry = '/login') {
           <Routes>
             <Route path="/" element={<div>Public Home</div>} />
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/dashboard" element={<div>Student Portal Dashboard</div>} />
+            <Route path="/student/dashboard" element={<div>Student Portal Dashboard</div>} />
             <Route path="/trainer/dashboard" element={<div>Trainer Portal Dashboard</div>} />
             <Route path="/coordinator/dashboard" element={<div>Coordinator Portal Dashboard</div>} />
           </Routes>

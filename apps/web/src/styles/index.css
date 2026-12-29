@@ -111,3 +111,65 @@
     display: none !important;
   }
 }
+
+/* Unified Admin CRM Helpers (Deep Teal + Cream + Orange) */
+.admin-crm {
+  --sidebar-bg: #FFFFFF;
+  --active-start: #F9F5EE;
+  --active-end: #F9F5EE;
+  --primary-start: #FF6A1F;
+  --primary-end: #E55A14;
+  --success: #013230;
+  --complete: #059669;
+  --danger: #E11D48;
+  --heading: #013230;
+  --subtitle: #4A6866;
+  --page-bg: #F3EBDD;
+  --warning-bg: #FFF1E8;
+  --warning-text: #FF6A1F;
+  background-color: var(--color-cream);
+  color: var(--color-dark-teal);
+}
+
+.admin-crm h1,
+.admin-crm h2,
+.admin-crm h3,
+.admin-crm h4 {
+  color: var(--color-deep-teal);
+}
+
+.admin-btn-primary {
+  background-color: var(--color-orange);
+  color: #ffffff;
+}
+
+.admin-btn-primary:hover {
+  background-color: var(--color-orange-hover);
+}
+
+.admin-btn-publish {
+  background-color: var(--color-deep-teal);
+  color: #ffffff;
+}
+
+.admin-btn-publish:hover {
+  background-color: var(--color-dark-teal);
+}
+
+.admin-btn-complete {
+  background-color: #059669;
+  color: #ffffff;
+}
+
+.admin-btn-complete:hover {
+  background-color: #047857;
+}
+
+.admin-btn-cancel {
+  border-color: #FECDD3;
+  color: #E11D48;
+}
+
+.admin-btn-cancel:hover {
+  background-color: #FFF1F2;
+}

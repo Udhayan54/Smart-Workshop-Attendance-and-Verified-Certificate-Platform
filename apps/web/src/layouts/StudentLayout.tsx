@@ -19,7 +19,7 @@ import { supportService } from '@/services/endpoints';
 import { cn } from '@/utils/format';
 
 const SIDEBAR_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/workshops', label: 'Explore Workshops', icon: Compass },
   { to: '/registrations', label: 'My Registrations', icon: Ticket },
   { to: '/attendance', label: 'Attendance', icon: CalendarCheck },
