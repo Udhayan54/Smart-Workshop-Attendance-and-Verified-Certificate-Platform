@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-deep-teal: #013230;
+  --color-dark-teal: #092F2D;
+  --color-muted-teal: #4A6866;
+  --color-cream: #F3EBDD;
+  --color-cream-light: #F9F5EE;
+  --color-orange: #FF6A1F;
+  --color-orange-hover: #E55A14;
+  --color-white: #FFFFFF;
+  --color-soft-gray: #E8EAE7;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--color-cream);
+    color: var(--color-dark-teal);
+  }
+
+  body {
+    @apply font-sans min-h-screen;
+    background-color: var(--color-cream);
+    color: var(--color-dark-teal);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-deep-teal);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-deep-teal);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-fluid active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-sm;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.28) 0%, transparent 65%);
+    opacity: 0;
+    transform: scale(0.4);
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease-out;
+    pointer-events: none;
+  }
+
+  .btn-primary:hover::after {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+
+  .btn-secondary {
+    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-teal-deep px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-teal-dark active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-teal-deep/25 bg-white px-4 py-2.5 text-sm font-semibold text-teal-deep shadow-sm transition-all duration-200 hover:border-teal-deep hover:bg-teal-tint disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-teal-dark transition-colors hover:bg-cream hover:text-teal-deep disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .card {
+    @apply rounded-2xl border border-surface-gray bg-white shadow-card transition-shadow duration-300;
+  }
+
+  .input-field {
+    @apply block w-full rounded-xl border border-surface-gray bg-white px-3.5 py-2.5 text-sm text-teal-dark placeholder-teal-muted/70 transition-colors focus:border-teal-deep focus:outline-none focus:ring-2 focus:ring-teal-deep/15 disabled:bg-surface-gray/50 disabled:text-teal-muted;
+  }
+
+  .label-text {
+    @apply mb-1.5 block text-sm font-medium text-teal-deep;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
