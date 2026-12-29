@@ -34,6 +34,10 @@ const options: swaggerJsdoc.Options = {
     },
     servers: [
       {
+        url: env.API_PREFIX,
+        description: `Same-origin API (${env.NODE_ENV}, recommended for Swagger UI)`,
+      },
+      {
         url: serverUrl,
         description: `${env.NODE_ENV} server (port ${env.PORT})`,
       },

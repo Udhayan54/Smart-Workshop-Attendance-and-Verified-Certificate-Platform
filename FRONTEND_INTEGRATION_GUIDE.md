@@ -47,7 +47,7 @@ npm start
 | `COOKIE_SAME_SITE` | `lax` | `lax`, `strict`, or `none` (use `none` + `COOKIE_SECURE=true` for cross-site HTTPS) |
 | `WEB_APP_URL` | `http://localhost:3000` | Public Website URL (used in certificate verification QR URLs) |
 | `ADMIN_APP_URL` | `http://localhost:3001` | Admin CRM URL |
-| `CORS_ORIGINS` | `http://localhost:3000,http://localhost:3001` | Comma-separated allowed browser origins |
+| `CORS_ORIGINS` | `http://localhost:5000,http://localhost:3001` | Comma-separated allowed browser origins |
 | `SWAGGER_ENABLED` | `true` in dev/test, `false` in prod | Enable/disable `/api-docs` and `/api-docs.json` |
 | `RATE_LIMIT_WINDOW_MS` | `900000` | Rate limiter window (15 min) |
 | `RATE_LIMIT_MAX` | `100` | Max requests per window per IP |
