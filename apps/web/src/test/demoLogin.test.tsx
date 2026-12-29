@@ -34,6 +34,7 @@ function renderLoginPage(initialEntry = '/login') {
             <Route path="/student/dashboard" element={<div>Student Portal Dashboard</div>} />
             <Route path="/trainer/dashboard" element={<div>Trainer Portal Dashboard</div>} />
             <Route path="/coordinator/dashboard" element={<div>Coordinator Portal Dashboard</div>} />
+            <Route path="/admin/dashboard" element={<div>Admin CRM Dashboard</div>} />
           </Routes>
         </AuthProvider>
       </ToastProvider>
@@ -146,6 +147,68 @@ describe('Five-Role Selection on LoginPage', () => {
     });
     expect(await screen.findByText('Coordinator Portal Dashboard')).toBeInTheDocument();
     expect(screen.queryByText('Student Portal Dashboard')).not.toBeInTheDocument();
+  });
+
+  it('routes Trainer to /trainer/dashboard and Administrator to /admin/dashboard', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authService.login).mockResolvedValueOnce({
+      user: {
+        id: 'tr-1',
+        name: 'Maya Trainer',
+        email: 'trainer@smartworkshop.local',
+        role: 'Trainer',
+        phone: '',
+        institution: '',
+        department: '',
+        status: 'active',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      csrfToken: 'csrf-token',
+      expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+    });
+
+    const { unmount } = renderLoginPage();
+    await user.click(screen.getByRole('button', { name: /^Trainer$/i }));
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    await waitFor(() => {
+      expect(authService.login).toHaveBeenCalledWith(
+        'trainer@smartworkshop.local',
+        'DemoPass123!'
+      );
+    });
+    expect(await screen.findByText('Trainer Portal Dashboard')).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(authService.login).mockResolvedValueOnce({
+      user: {
+        id: 'adm-1',
+        name: 'Platform Administrator',
+        email: 'admin@smartworkshop.local',
+        role: 'Administrator',
+        phone: '',
+        institution: '',
+        department: '',
+        status: 'active',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      csrfToken: 'csrf-token',
+      expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+    });
+
+    renderLoginPage();
+    await user.click(screen.getByRole('button', { name: /^Administrator$/i }));
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    await waitFor(() => {
+      expect(authService.login).toHaveBeenCalledWith(
+        'admin@smartworkshop.local',
+        'DemoPass123!'
+      );
+    });
+    expect(await screen.findByText('Admin CRM Dashboard')).toBeInTheDocument();
   });
 
   it('navigates Visitor directly to public Home page without populating credentials', async () => {

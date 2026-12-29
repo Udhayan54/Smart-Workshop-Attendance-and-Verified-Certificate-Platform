@@ -17,6 +17,7 @@ import { getOrCreateSettings } from '../modules/support/settings.model';
 import { TicketModel } from '../modules/support/ticket.model';
 import { IUser, UserModel, UserRole } from '../modules/users/user.model';
 import { WorkshopModel } from '../modules/workshops/workshop.model';
+import demoCredentials from './demoCredentials.json';
 
 function deterministicToken(prefix: string, seed: string): string {
   return `${prefix}-${crypto.createHash('sha256').update(seed).digest('hex').slice(0, 32)}`;
@@ -30,9 +31,17 @@ async function ensureUser(input: {
   phone?: string;
   institution?: string;
   department?: string;
+  updateDemoPassword?: boolean;
 }): Promise<IUser> {
   const existing = await UserModel.findOne({ email: input.email });
-  if (existing) return existing;
+  if (existing) {
+    // Only update password for intentional demo-account resets on @smartworkshop.local accounts
+    if (input.updateDemoPassword && input.email.endsWith('@smartworkshop.local')) {
+      existing.passwordHash = input.passwordHash;
+      await existing.save();
+    }
+    return existing;
+  }
   return UserModel.create({
     name: input.name,
     email: input.email,
@@ -50,9 +59,15 @@ async function seedDemo(): Promise<void> {
     throw new Error('seed:demo is a development-only command and cannot run in production');
   }
 
-  const demoPassword = process.env.SEED_DEMO_PASSWORD || 'DemoPass123!';
-  const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@smartworkshop.local').trim().toLowerCase();
+  const demoPassword = process.env.SEED_DEMO_PASSWORD || demoCredentials.defaultPassword;
+  const adminEmail = (
+    process.env.SEED_ADMIN_EMAIL || demoCredentials.accounts.Administrator.email
+  )
+    .trim()
+    .toLowerCase();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || demoPassword;
+  const updateDemoPassword =
+    process.env.SEED_DEMO_UPDATE_PASSWORDS === 'true' || Boolean(process.env.SEED_DEMO_PASSWORD);
 
   await connectDatabase();
 
@@ -61,26 +76,24 @@ async function seedDemo(): Promise<void> {
     bcrypt.hash(adminPassword, 12),
   ]);
 
-  // 1. Users (skip admin creation if any Administrator already exists)
-  let admin: IUser | null = await UserModel.findOne({ role: 'Administrator' });
-  if (!admin) {
-    admin = await ensureUser({
-      name: process.env.SEED_ADMIN_NAME?.trim() || 'Platform Administrator',
-      email: adminEmail,
-      passwordHash: adminHash,
-      role: 'Administrator',
-      department: 'Administration',
-    });
-  }
-  const adminUser: IUser = admin;
+  // 1. Users: always ensure the demo Administrator account exists alongside any existing admin
+  const adminUser: IUser = await ensureUser({
+    name: process.env.SEED_ADMIN_NAME?.trim() || demoCredentials.accounts.Administrator.name,
+    email: adminEmail,
+    passwordHash: adminHash,
+    role: 'Administrator',
+    department: 'Administration',
+    updateDemoPassword,
+  });
 
   const trainer1 = await ensureUser({
-    name: 'Maya Trainer',
-    email: 'trainer@smartworkshop.local',
+    name: demoCredentials.accounts.Trainer.name,
+    email: demoCredentials.accounts.Trainer.email,
     passwordHash: demoHash,
     role: 'Trainer',
     phone: '9876500001',
     department: 'Software Engineering',
+    updateDemoPassword,
   });
   const trainer2 = await ensureUser({
     name: 'Arjun Trainer',
@@ -89,14 +102,16 @@ async function seedDemo(): Promise<void> {
     role: 'Trainer',
     phone: '9876500002',
     department: 'Cloud & Security',
+    updateDemoPassword,
   });
   const coord1 = await ensureUser({
-    name: 'Ravi Coordinator',
-    email: 'coordinator@smartworkshop.local',
+    name: demoCredentials.accounts.Coordinator.name,
+    email: demoCredentials.accounts.Coordinator.email,
     passwordHash: demoHash,
     role: 'Coordinator',
     phone: '9876500003',
     department: 'Operations',
+    updateDemoPassword,
   });
   const coord2 = await ensureUser({
     name: 'Neha Coordinator',
@@ -105,13 +120,15 @@ async function seedDemo(): Promise<void> {
     role: 'Coordinator',
     phone: '9876500004',
     department: 'Events',
+    updateDemoPassword,
   });
   const student1 = await ensureUser({
-    name: 'Alice Student',
-    email: 'alice@smartworkshop.local',
+    name: demoCredentials.accounts.Student.name,
+    email: demoCredentials.accounts.Student.email,
     passwordHash: demoHash,
     role: 'Student',
     phone: '9876500011',
+    updateDemoPassword,
   });
   const student2 = await ensureUser({
     name: 'Bob Student',
