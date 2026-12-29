@@ -80,7 +80,7 @@ export const DashboardPage = () => {
       value: totalWorkshops,
       sub: `${summary?.workshopsByStatus?.Published ?? upcomingWorkshops.length} Published`,
       icon: Presentation,
-      accent: 'from-violet-600 to-indigo-600',
+      iconBg: 'bg-[#013230] text-white',
       to: '/admin/workshops',
     },
     {
@@ -88,7 +88,7 @@ export const DashboardPage = () => {
       value: totalStudents,
       sub: `${summary?.confirmedRegistrations ?? 0} Confirmed Registrations`,
       icon: GraduationCap,
-      accent: 'from-cyan-500 to-blue-600',
+      iconBg: 'bg-[#EDF4F3] text-[#013230]',
       to: '/admin/reports',
     },
     {
@@ -96,7 +96,7 @@ export const DashboardPage = () => {
       value: totalTrainers,
       sub: `${users.filter((u) => u.role === 'Trainer' && u.status === 'active').length} Active`,
       icon: UserCheck,
-      accent: 'from-emerald-500 to-teal-600',
+      iconBg: 'bg-[#013230] text-white',
       to: '/admin/trainers',
     },
     {
@@ -104,7 +104,7 @@ export const DashboardPage = () => {
       value: totalCoordinators,
       sub: `${users.filter((u) => u.role === 'Coordinator' && u.status === 'active').length} Active`,
       icon: ShieldCheck,
-      accent: 'from-indigo-500 to-violet-600',
+      iconBg: 'bg-[#EDF4F3] text-[#013230]',
       to: '/admin/coordinators',
     },
     {
@@ -112,7 +112,7 @@ export const DashboardPage = () => {
       value: upcomingWorkshops.length,
       sub: 'Draft & Published',
       icon: Calendar,
-      accent: 'from-fuchsia-500 to-violet-600',
+      iconBg: 'bg-[#FF6A1F] text-[#092F2D]',
       to: '/admin/workshops',
     },
     {
@@ -120,7 +120,7 @@ export const DashboardPage = () => {
       value: pendingAttendance,
       sub: 'Unfinalized sessions',
       icon: CalendarCheck,
-      accent: 'from-amber-500 to-orange-600',
+      iconBg: 'bg-amber-100 text-amber-800',
       to: '/admin/attendance',
     },
     {
@@ -128,7 +128,7 @@ export const DashboardPage = () => {
       value: pendingCertificates,
       sub: `${summary?.issuedCertificates ?? 0} Issued total`,
       icon: Award,
-      accent: 'from-rose-500 to-pink-600',
+      iconBg: 'bg-amber-100 text-amber-800',
       to: '/admin/certificates',
     },
   ];
@@ -151,16 +151,17 @@ export const DashboardPage = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Admin Dashboard</h1>
-          <p className="text-sm text-slate-500">
-            Live platform overview from MongoDB via <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">/api/v1</code>
+          <h1 className="text-2xl font-bold text-[#092F2D] tracking-tight">Admin Dashboard</h1>
+          <p className="text-sm text-[#4A6866]">
+            Live platform overview from MongoDB via{' '}
+            <code className="text-xs bg-[#EDF4F3] text-[#013230] px-1.5 py-0.5 rounded">/api/v1</code>
           </p>
         </div>
         <button
           type="button"
           onClick={() => void loadData()}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-xs disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl bg-white border border-[#E8EAE7] px-4 py-2 text-sm font-medium text-[#092F2D] hover:bg-[#EDF4F3] shadow-xs disabled:opacity-60"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -170,8 +171,8 @@ export const DashboardPage = () => {
       {error && <AlertBanner type="error" message={error} onDismiss={() => setError(null)} />}
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-slate-500 gap-2">
-          <Loader2 className="w-5 h-5 animate-spin text-violet-600" />
+        <div className="flex items-center justify-center py-16 text-[#4A6866] gap-2">
+          <Loader2 className="w-5 h-5 animate-spin text-[#013230]" />
           <span className="text-sm">Loading dashboard analytics...</span>
         </div>
       ) : (
@@ -183,18 +184,18 @@ export const DashboardPage = () => {
                 <Link
                   key={card.label}
                   to={card.to}
-                  className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-xs hover:shadow-md hover:border-violet-200 transition-all"
+                  className="rounded-2xl bg-white border border-[#E8EAE7] p-5 shadow-xs hover:shadow-md hover:border-[#013230]/30 transition-all"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                      <p className="text-xs font-medium uppercase tracking-wider text-[#4A6866]">
                         {card.label}
                       </p>
-                      <p className="mt-2 text-3xl font-bold text-slate-900">{card.value}</p>
-                      <p className="mt-1 text-xs text-slate-500">{card.sub}</p>
+                      <p className="mt-2 text-3xl font-bold text-[#092F2D]">{card.value}</p>
+                      <p className="mt-1 text-xs text-[#4A6866]">{card.sub}</p>
                     </div>
                     <div
-                      className={`w-10 h-10 rounded-xl bg-gradient-to-br ${card.accent} flex items-center justify-center text-white shadow-md shrink-0`}
+                      className={`w-10 h-10 rounded-xl ${card.iconBg} flex items-center justify-center shadow-xs shrink-0`}
                     >
                       <Icon className="w-5 h-5" />
                     </div>
@@ -206,20 +207,20 @@ export const DashboardPage = () => {
 
           {/* Analytics Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-2xl bg-white border border-slate-200/80 p-6 shadow-xs">
-              <h2 className="text-base font-semibold text-slate-900 mb-4">
+            <div className="rounded-2xl bg-white border border-[#E8EAE7] p-6 shadow-xs">
+              <h2 className="text-base font-semibold text-[#092F2D] mb-4">
                 Workshops by Status
               </h2>
               <div className="space-y-3">
                 {workshopStatusCounts.map((item) => (
                   <div key={item.status} className="space-y-1">
-                    <div className="flex justify-between text-xs font-medium text-slate-600">
+                    <div className="flex justify-between text-xs font-medium text-[#4A6866]">
                       <span>{item.status}</span>
-                      <span className="text-slate-900 font-semibold">{item.count}</span>
+                      <span className="text-[#092F2D] font-semibold">{item.count}</span>
                     </div>
-                    <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-2.5 w-full rounded-full bg-[#EDF4F3] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-violet-600 to-cyan-500 transition-all duration-500"
+                        className="h-full rounded-full bg-[#013230] transition-all duration-500"
                         style={{ width: `${(item.count / maxWsCount) * 100}%` }}
                       />
                     </div>
@@ -228,20 +229,20 @@ export const DashboardPage = () => {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white border border-slate-200/80 p-6 shadow-xs">
-              <h2 className="text-base font-semibold text-slate-900 mb-4">
+            <div className="rounded-2xl bg-white border border-[#E8EAE7] p-6 shadow-xs">
+              <h2 className="text-base font-semibold text-[#092F2D] mb-4">
                 Certificate Pipeline Status
               </h2>
               <div className="space-y-3">
                 {certStatusCounts.map((item) => (
                   <div key={item.status} className="space-y-1">
-                    <div className="flex justify-between text-xs font-medium text-slate-600">
+                    <div className="flex justify-between text-xs font-medium text-[#4A6866]">
                       <span>{item.status}</span>
-                      <span className="text-slate-900 font-semibold">{item.count}</span>
+                      <span className="text-[#092F2D] font-semibold">{item.count}</span>
                     </div>
-                    <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-2.5 w-full rounded-full bg-[#EDF4F3] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-500 transition-all duration-500"
+                        className="h-full rounded-full bg-[#FF6A1F] transition-all duration-500"
                         style={{ width: `${(item.count / maxCertCount) * 100}%` }}
                       />
                     </div>
@@ -252,27 +253,27 @@ export const DashboardPage = () => {
           </div>
 
           {/* Upcoming Workshops Table */}
-          <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div className="rounded-2xl bg-white border border-[#E8EAE7] shadow-xs overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E8EAE7] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-violet-600" />
-                <h2 className="text-base font-semibold text-slate-900">Upcoming Workshops</h2>
+                <Clock className="w-4 h-4 text-[#013230]" />
+                <h2 className="text-base font-semibold text-[#092F2D]">Upcoming Workshops</h2>
               </div>
               <Link
                 to="/admin/workshops"
-                className="text-xs font-semibold text-violet-600 hover:text-violet-700"
+                className="text-xs font-semibold text-[#013230] hover:text-[#FF6A1F]"
               >
                 Manage All →
               </Link>
             </div>
             {upcomingWorkshops.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500">
+              <div className="p-8 text-center text-sm text-[#4A6866]">
                 No upcoming workshops found.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                  <thead className="bg-[#F9F5EE] text-xs uppercase text-[#4A6866]">
                     <tr>
                       <th className="px-6 py-3 font-medium">Title</th>
                       <th className="px-6 py-3 font-medium">Mode</th>
@@ -280,16 +281,16 @@ export const DashboardPage = () => {
                       <th className="px-6 py-3 font-medium">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#E8EAE7]">
                     {upcomingWorkshops.slice(0, 6).map((w) => (
-                      <tr key={w.id || w._id} className="hover:bg-slate-50/70">
-                        <td className="px-6 py-3.5 font-medium text-slate-900">{w.title}</td>
-                        <td className="px-6 py-3.5 capitalize text-slate-600">{w.mode}</td>
-                        <td className="px-6 py-3.5 text-slate-600">
+                      <tr key={w.id || w._id} className="hover:bg-[#F9F5EE]/50">
+                        <td className="px-6 py-3.5 font-medium text-[#092F2D]">{w.title}</td>
+                        <td className="px-6 py-3.5 capitalize text-[#4A6866]">{w.mode}</td>
+                        <td className="px-6 py-3.5 text-[#4A6866]">
                           {w.reservedCount} / {w.capacity}
                         </td>
                         <td className="px-6 py-3.5">
-                          <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium bg-violet-50 text-violet-700 border border-violet-200">
+                          <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium bg-[#EDF4F3] text-[#013230] border border-[#E8EAE7]">
                             {w.status}
                           </span>
                         </td>

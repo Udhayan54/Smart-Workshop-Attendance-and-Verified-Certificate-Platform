@@ -196,21 +196,21 @@ export const CertificatesPage = () => {
 
       <form
         onSubmit={handleVerify}
-        className="flex flex-col sm:flex-row gap-3 rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs"
+        className="flex flex-col sm:flex-row gap-3 rounded-2xl bg-white border border-[#E8EAE7] p-4 shadow-xs"
       >
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#4A6866] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={verifyCode}
             onChange={(e) => setVerifyCode(e.target.value)}
             placeholder="Verify Certificate ID (e.g. CERT-2026-...)"
-            className="w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2 text-sm font-mono"
+            className="w-full rounded-xl border border-[#E8EAE7] pl-10 pr-4 py-2 text-sm font-mono"
           />
         </div>
         <button
           type="submit"
-          className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+          className="rounded-xl bg-[#013230] px-4 py-2 text-sm font-semibold text-white hover:bg-[#024542]"
         >
           Verify ID
         </button>
@@ -267,7 +267,7 @@ export const CertificatesPage = () => {
           <button
             type="button"
             onClick={() => void handleBatchIssue()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D]"
           >
             <Award className="w-4 h-4" />
             Batch Approve & Issue
@@ -276,15 +276,15 @@ export const CertificatesPage = () => {
       </div>
 
       {selectedWorkshopId && eligible.length > 0 && (
-        <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100">
-            <h2 className="text-base font-semibold text-slate-900">
+        <div className="rounded-2xl bg-white border border-[#E8EAE7] shadow-xs overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#E8EAE7]">
+            <h2 className="text-base font-semibold text-[#092F2D]">
               Eligible Students for Selected Workshop
             </h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-[#F9F5EE] text-xs uppercase text-[#4A6866]">
                 <tr>
                   <th className="px-5 py-3 font-medium">Student</th>
                   <th className="px-5 py-3 font-medium">Attendance</th>
@@ -292,14 +292,14 @@ export const CertificatesPage = () => {
                   <th className="px-5 py-3 font-medium text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E8EAE7]">
                 {eligible.map((item) => (
                   <tr key={item.registrationId}>
                     <td className="px-5 py-3">
-                      <p className="font-medium text-slate-900">{item.student.name}</p>
-                      <p className="text-xs text-slate-500">{item.student.email}</p>
+                      <p className="font-medium text-[#092F2D]">{item.student.name}</p>
+                      <p className="text-xs text-[#4A6866]">{item.student.email}</p>
                     </td>
-                    <td className="px-5 py-3 text-slate-600">{item.attendancePercentage}%</td>
+                    <td className="px-5 py-3 text-[#4A6866]">{item.attendancePercentage}%</td>
                     <td className="px-5 py-3 text-xs">
                       {item.certificate
                         ? `${item.certificate.certificateId} (${item.certificate.status})`
@@ -310,7 +310,7 @@ export const CertificatesPage = () => {
                         <button
                           type="button"
                           onClick={() => void handleApproveAndIssue(item.registrationId)}
-                          className="rounded-lg bg-violet-600 px-3 py-1 text-xs font-medium text-white hover:bg-violet-700"
+                          className="rounded-lg bg-[#013230] px-3 py-1 text-xs font-medium text-white hover:bg-[#024542]"
                         >
                           Approve & Issue
                         </button>
@@ -325,18 +325,18 @@ export const CertificatesPage = () => {
       )}
 
       {/* Certificates Table */}
-      <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="rounded-2xl bg-white border border-[#E8EAE7] shadow-xs overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-14 text-slate-500 gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-violet-600" />
+          <div className="flex items-center justify-center py-14 text-[#4A6866] gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-[#013230]" />
             <span className="text-sm">Loading certificates...</span>
           </div>
         ) : paginated.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">No certificates found.</div>
+          <div className="p-8 text-center text-sm text-[#4A6866]">No certificates found.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-[#F9F5EE] text-xs uppercase text-[#4A6866]">
                 <tr>
                   <th className="px-5 py-3 font-medium">Certificate ID</th>
                   <th className="px-5 py-3 font-medium">Participant</th>
@@ -362,24 +362,24 @@ export const CertificatesPage = () => {
                         {c.attendancePercentageSnapshot}%
                       </td>
                       <td className="px-5 py-3.5">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium border ${
-                            c.status === 'Issued'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : c.status === 'Revoked'
-                                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                : 'bg-amber-50 text-amber-800 border-amber-200'
-                          }`}
-                        >
-                          {c.status}
-                        </span>
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium border ${
+                              c.status === 'Issued'
+                                ? 'bg-[#EDF4F3] text-[#013230] border-[#E8EAE7]'
+                                : c.status === 'Revoked'
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}
+                          >
+                            {c.status}
+                          </span>
                       </td>
                       <td className="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
                         {c.status === 'PendingApproval' && c.registrationId && (
                           <button
                             type="button"
                             onClick={() => void handleApproveAndIssue(c.registrationId)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#013230] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#024542]"
                           >
                             <Award className="w-3.5 h-3.5" />
                             Approve

@@ -15,7 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
-import { AlertBanner, NotIntegratedBadge } from '../components/StatusBanner';
+import { AlertBanner } from '../components/StatusBanner';
 import { api, getApiErrorMessage } from '../services/api';
 
 function slugify(value) {
@@ -296,30 +296,29 @@ export const WorkshopsPage = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Workshop Management</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-[#092F2D] tracking-tight">Workshop Management</h1>
+          <p className="text-sm text-[#4A6866]">
             Create, edit, inspect, assign staff, and manage workshop lifecycle statuses
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <NotIntegratedBadge label="Delete Workshop: Not in backend (use Cancel / Archive)" />
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-violet-600/20 hover:opacity-95"
-          >
-            <Plus className="w-4 h-4" />
-            Create Workshop
-          </button>
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => void loadData()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-white border border-[#E8EAE7] px-3.5 py-2 text-sm font-medium text-[#092F2D] hover:bg-[#EDF4F3] whitespace-nowrap"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
+          </button>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D] shadow-xs whitespace-nowrap transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Create Workshop
           </button>
         </div>
       </div>
@@ -372,30 +371,28 @@ export const WorkshopsPage = () => {
         </select>
       </div>
 
-      <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="rounded-2xl bg-white border border-[#E8EAE7] shadow-xs overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-14 text-slate-500 gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-violet-600" />
+          <div className="flex items-center justify-center py-14 text-[#4A6866] gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-[#013230]" />
             <span className="text-sm">Loading workshops...</span>
           </div>
         ) : paginated.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-8 text-center text-sm text-[#4A6866]">
             No workshops match your filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-[#F9F5EE] text-xs uppercase text-[#4A6866]">
                 <tr>
                   <th className="px-5 py-3 font-medium">Workshop</th>
-                  <th className="px-5 py-3 font-medium">Category</th>
-                  <th className="px-5 py-3 font-medium">Mode</th>
-                  <th className="px-5 py-3 font-medium">Seats</th>
-                  <th className="px-5 py-3 font-medium">Status</th>
-                  <th className="px-5 py-3 font-medium text-right">Actions</th>
+                  <th className="px-4 py-3 font-medium whitespace-nowrap">Seats</th>
+                  <th className="px-4 py-3 font-medium whitespace-nowrap">Status</th>
+                  <th className="px-5 py-3 font-medium text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E8EAE7]">
                 {paginated.map((w) => {
                   const wid = w.id || w._id;
                   const catName =
@@ -403,86 +400,98 @@ export const WorkshopsPage = () => {
                       ? w.categoryId.name
                       : '—';
                   return (
-                    <tr key={wid} className="hover:bg-slate-50/70">
+                    <tr key={wid} className="hover:bg-[#F9F5EE]/50">
                       <td className="px-5 py-3.5">
-                        <p className="font-semibold text-slate-900">{w.title}</p>
-                        <p className="text-xs text-slate-500 font-mono">{w.slug}</p>
+                        <p className="font-semibold text-[#092F2D]">{w.title}</p>
+                        <p className="text-xs text-[#4A6866] mt-0.5">
+                          <span className="inline-flex rounded px-1.5 py-0.5 text-[11px] font-medium bg-[#EDF4F3] text-[#013230] mr-1.5">
+                            {catName}
+                          </span>
+                          <span className="capitalize">{w.mode}</span>
+                          <span className="mx-1.5 text-[#E8EAE7]">·</span>
+                          <span className="font-mono text-[#4A6866]">{w.slug}</span>
+                        </p>
                       </td>
-                      <td className="px-5 py-3.5 text-slate-600">{catName}</td>
-                      <td className="px-5 py-3.5 capitalize text-slate-600">{w.mode}</td>
-                      <td className="px-5 py-3.5 text-slate-700">
+                      <td className="px-4 py-3.5 text-[#092F2D] whitespace-nowrap">
                         {w.reservedCount} / {w.capacity}
                       </td>
-                      <td className="px-5 py-3.5">
-                        <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium bg-violet-50 text-violet-700 border border-violet-200">
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium bg-[#EDF4F3] text-[#013230] border border-[#E8EAE7]">
                           {w.status}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => void openDetailsModal(w)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          Details
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(w)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openStaffModal(w)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          <UserPlus className="w-3.5 h-3.5" />
-                          Staff
-                        </button>
-                        {w.status === 'Draft' && (
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"
-                            onClick={() => void handleLifecycle(wid, 'publish')}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+                            onClick={() => void openDetailsModal(w)}
+                            title="View workshop details"
+                            aria-label="View workshop details"
+                            className="inline-flex items-center justify-center rounded-lg border border-[#E8EAE7] p-1.5 text-[#4A6866] hover:bg-[#EDF4F3] hover:text-[#013230] transition-colors"
                           >
-                            <Rocket className="w-3.5 h-3.5" />
-                            Publish
+                            <Eye className="w-4 h-4" />
                           </button>
-                        )}
-                        {w.status === 'Published' && (
                           <button
                             type="button"
-                            onClick={() => void handleLifecycle(wid, 'complete')}
-                            className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-cyan-700"
+                            onClick={() => openEditModal(w)}
+                            title="Edit workshop"
+                            aria-label="Edit workshop"
+                            className="inline-flex items-center justify-center rounded-lg border border-[#E8EAE7] p-1.5 text-[#4A6866] hover:bg-[#EDF4F3] hover:text-[#013230] transition-colors"
                           >
-                            <CheckCircle className="w-3.5 h-3.5" />
-                            Complete
+                            <Edit3 className="w-4 h-4" />
                           </button>
-                        )}
-                        {(w.status === 'Draft' || w.status === 'Published') && (
                           <button
                             type="button"
-                            onClick={() => void handleLifecycle(wid, 'cancel')}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                            onClick={() => openStaffModal(w)}
+                            title="Assign trainers & coordinators"
+                            aria-label="Assign trainers & coordinators"
+                            className="inline-flex items-center justify-center rounded-lg border border-[#E8EAE7] p-1.5 text-[#4A6866] hover:bg-[#EDF4F3] hover:text-[#013230] transition-colors"
                           >
-                            <XCircle className="w-3.5 h-3.5" />
-                            Cancel
+                            <UserPlus className="w-4 h-4" />
                           </button>
-                        )}
-                        {w.status !== 'Archived' && (
-                          <button
-                            type="button"
-                            onClick={() => void handleLifecycle(wid, 'archive')}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
-                          >
-                            <Archive className="w-3.5 h-3.5" />
-                            Archive
-                          </button>
-                        )}
+                          {w.status === 'Draft' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleLifecycle(wid, 'publish')}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#013230] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#024542]"
+                            >
+                              <Rocket className="w-3.5 h-3.5" />
+                              Publish
+                            </button>
+                          )}
+                          {w.status === 'Published' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleLifecycle(wid, 'complete')}
+                              className="inline-flex items-center gap-1 rounded-lg bg-white border border-[#013230] px-2.5 py-1 text-xs font-medium text-[#013230] hover:bg-[#EDF4F3]"
+                            >
+                              <CheckCircle className="w-3.5 h-3.5" />
+                              Complete
+                            </button>
+                          )}
+                          {(w.status === 'Draft' || w.status === 'Published') && (
+                            <button
+                              type="button"
+                              onClick={() => void handleLifecycle(wid, 'cancel')}
+                              title="Cancel workshop"
+                              aria-label="Cancel workshop"
+                              className="inline-flex items-center justify-center rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 transition-colors"
+                            >
+                              <XCircle className="w-4 h-4" />
+                            </button>
+                          )}
+                          {w.status !== 'Archived' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleLifecycle(wid, 'archive')}
+                              title="Archive workshop"
+                              aria-label="Archive workshop"
+                              className="inline-flex items-center justify-center rounded-lg border border-[#E8EAE7] p-1.5 text-[#4A6866] hover:bg-[#EDF4F3] hover:text-[#013230] transition-colors"
+                            >
+                              <Archive className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -655,7 +664,7 @@ export const WorkshopsPage = () => {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
+                    className="rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D] disabled:opacity-60"
                   >
                     {saving ? 'Saving...' : editingWorkshop ? 'Save Changes' : 'Create Draft'}
                   </button>
@@ -689,14 +698,14 @@ export const WorkshopsPage = () => {
 
             <p className="text-sm text-slate-700 mb-4">{detailWorkshop.description}</p>
 
-            <h3 className="text-sm font-semibold text-slate-900 mb-2 flex items-center gap-1.5">
-              <CalendarPlus className="w-4 h-4 text-violet-600" />
+            <h3 className="text-sm font-semibold text-[#092F2D] mb-2 flex items-center gap-1.5">
+              <CalendarPlus className="w-4 h-4 text-[#013230]" />
               Sessions ({detailSessions.length})
             </h3>
 
             {loadingDetail ? (
-              <div className="py-6 flex items-center justify-center gap-2 text-slate-500 text-sm">
-                <Loader2 className="w-4 h-4 animate-spin text-violet-600" />
+              <div className="py-6 flex items-center justify-center gap-2 text-[#4A6866] text-sm">
+                <Loader2 className="w-4 h-4 animate-spin text-[#013230]" />
                 Loading sessions...
               </div>
             ) : detailSessions.length === 0 ? (
@@ -760,7 +769,7 @@ export const WorkshopsPage = () => {
                 <button
                   type="submit"
                   disabled={creatingSession}
-                  className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
+                  className="rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D] disabled:opacity-60"
                 >
                   {creatingSession ? 'Adding...' : 'Add Session'}
                 </button>
@@ -843,7 +852,7 @@ export const WorkshopsPage = () => {
                 <button
                   type="submit"
                   disabled={savingStaff}
-                  className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
+                  className="rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D] disabled:opacity-60"
                 >
                   {savingStaff ? 'Saving...' : 'Save Assignments'}
                 </button>

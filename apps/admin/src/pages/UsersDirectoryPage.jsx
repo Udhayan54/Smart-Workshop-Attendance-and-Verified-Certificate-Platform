@@ -136,8 +136,8 @@ export const UsersDirectoryPage = ({ roleFilter, title, subtitle }) => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{title}</h1>
-          <p className="text-sm text-slate-500">{subtitle}</p>
+          <h1 className="text-2xl font-bold text-[#092F2D] tracking-tight">{title}</h1>
+          <p className="text-sm text-[#4A6866]">{subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -145,7 +145,7 @@ export const UsersDirectoryPage = ({ roleFilter, title, subtitle }) => {
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-violet-600/20 hover:opacity-95"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D] shadow-xs transition-colors"
           >
             <Plus className="w-4 h-4" />
             Add {roleFilter}
@@ -154,7 +154,7 @@ export const UsersDirectoryPage = ({ roleFilter, title, subtitle }) => {
             type="button"
             onClick={() => void loadUsers()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-white border border-[#E8EAE7] px-3.5 py-2 text-sm font-medium text-[#092F2D] hover:bg-[#EDF4F3]"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -194,20 +194,20 @@ export const UsersDirectoryPage = ({ roleFilter, title, subtitle }) => {
         </select>
       </div>
 
-      <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="rounded-2xl bg-white border border-[#E8EAE7] shadow-xs overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-14 text-slate-500 gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-violet-600" />
+          <div className="flex items-center justify-center py-14 text-[#4A6866] gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-[#013230]" />
             <span className="text-sm">Loading {roleFilter.toLowerCase()}s...</span>
           </div>
         ) : paginated.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-8 text-center text-sm text-[#4A6866]">
             No {roleFilter.toLowerCase()}s match your filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-[#F9F5EE] text-xs uppercase text-[#4A6866]">
                 <tr>
                   <th className="px-5 py-3 font-medium">Name & Email</th>
                   <th className="px-5 py-3 font-medium">Institution / Dept</th>
@@ -362,7 +362,7 @@ export const UsersDirectoryPage = ({ roleFilter, title, subtitle }) => {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
+                  className="rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D] disabled:opacity-60"
                 >
                   {creating ? 'Creating...' : `Create ${roleFilter}`}
                 </button>
@@ -415,7 +415,7 @@ export const UsersDirectoryPage = ({ roleFilter, title, subtitle }) => {
                 <button
                   type="submit"
                   disabled={assigning}
-                  className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
+                  className="rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D] disabled:opacity-60"
                 >
                   {assigning ? 'Assigning...' : 'Assign'}
                 </button>

@@ -208,8 +208,8 @@ export const AttendancePage = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Attendance Approval</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-[#092F2D] tracking-tight">Attendance Approval</h1>
+          <p className="text-sm text-[#4A6866]">
             Verify check-ins, approve/correct attendance records, and finalize sessions (
             <span className="font-semibold text-amber-700">{pendingSessionsCount} pending</span>)
           </p>
@@ -218,7 +218,7 @@ export const AttendancePage = () => {
           <button
             type="button"
             onClick={() => void handleFinalize()}
-            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D] shadow-xs"
           >
             <Lock className="w-4 h-4" />
             Approve & Finalize Session
@@ -230,8 +230,8 @@ export const AttendancePage = () => {
       {success && <AlertBanner type="success" message={success} onDismiss={() => setSuccess(null)} />}
 
       {loading ? (
-        <div className="flex items-center justify-center py-14 text-slate-500 gap-2">
-          <Loader2 className="w-5 h-5 animate-spin text-violet-600" />
+        <div className="flex items-center justify-center py-14 text-[#4A6866] gap-2">
+          <Loader2 className="w-5 h-5 animate-spin text-[#013230]" />
           <span className="text-sm">Loading workshops & sessions...</span>
         </div>
       ) : (
@@ -297,7 +297,7 @@ export const AttendancePage = () => {
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D]"
               >
                 <Check className="w-4 h-4" />
                 Verify QR Check-In
@@ -314,25 +314,25 @@ export const AttendancePage = () => {
           )}
 
           {/* Session Roster */}
-          <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">Session Attendance Roster</h2>
+          <div className="rounded-2xl bg-white border border-[#E8EAE7] shadow-xs overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E8EAE7] flex items-center justify-between">
+              <h2 className="text-base font-semibold text-[#092F2D]">Session Attendance Roster</h2>
               {currentSession && (
-                <span className="text-xs font-medium text-slate-500">
+                <span className="text-xs font-medium text-[#4A6866]">
                   Session Status: {currentSession.status}
                 </span>
               )}
             </div>
             {loadingRoster ? (
-              <div className="p-8 text-center text-sm text-slate-500">Loading roster...</div>
+              <div className="p-8 text-center text-sm text-[#4A6866]">Loading roster...</div>
             ) : paginatedRoster.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500">
+              <div className="p-8 text-center text-sm text-[#4A6866]">
                 No confirmed registrations match your search.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                  <thead className="bg-[#F9F5EE] text-xs uppercase text-[#4A6866]">
                     <tr>
                       <th className="px-5 py-3 font-medium">Ref</th>
                       <th className="px-5 py-3 font-medium">Student</th>
@@ -396,15 +396,15 @@ export const AttendancePage = () => {
           </div>
 
           {eligibility.length > 0 && (
-            <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-100">
-                <h2 className="text-base font-semibold text-slate-900">
+            <div className="rounded-2xl bg-white border border-[#E8EAE7] shadow-xs overflow-hidden">
+              <div className="px-6 py-4 border-b border-[#E8EAE7]">
+                <h2 className="text-base font-semibold text-[#092F2D]">
                   Workshop Attendance Eligibility
                 </h2>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                  <thead className="bg-[#F9F5EE] text-xs uppercase text-[#4A6866]">
                     <tr>
                       <th className="px-5 py-3 font-medium">Student</th>
                       <th className="px-5 py-3 font-medium">Present / Total</th>

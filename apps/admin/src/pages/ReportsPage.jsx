@@ -115,7 +115,7 @@ export const ReportsPage = () => {
           <button
             type="button"
             onClick={() => void handleDownloadCsv()}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D] shadow-xs"
           >
             <Download className="w-4 h-4" />
             Export CSV (Excel)
@@ -124,7 +124,7 @@ export const ReportsPage = () => {
             type="button"
             onClick={() => void loadReport()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-white border border-[#E8EAE7] px-3.5 py-2 text-sm font-medium text-[#092F2D] hover:bg-[#EDF4F3]"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -155,14 +155,16 @@ export const ReportsPage = () => {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-3 justify-between">
-        <div className="flex flex-wrap rounded-xl bg-white border border-slate-200 p-1 gap-1">
+        <div className="flex flex-wrap rounded-xl bg-white border border-[#E8EAE7] p-1 gap-1">
           {TABS.map((t) => (
             <button
               key={t.key}
               type="button"
               onClick={() => setTab(t.key)}
               className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
-                tab === t.key ? 'bg-violet-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                tab === t.key
+                  ? 'bg-[#FF6A1F] text-[#092F2D] font-semibold'
+                  : 'text-[#4A6866] hover:text-[#092F2D]'
               }`}
             >
               {t.label}
@@ -184,10 +186,10 @@ export const ReportsPage = () => {
         </select>
       </div>
 
-      <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="rounded-2xl bg-white border border-[#E8EAE7] shadow-xs overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-14 text-slate-500 gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-violet-600" />
+          <div className="flex items-center justify-center py-14 text-[#4A6866] gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-[#013230]" />
             <span className="text-sm">Generating report...</span>
           </div>
         ) : tab === 'registrations' ? (
