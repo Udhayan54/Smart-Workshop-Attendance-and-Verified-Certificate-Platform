@@ -1,3 +1,5 @@
+import demoCredentials from '../../../../backend/src/seeders/demoCredentials.json';
+
 export type DemoRoleName =
   | 'Visitor'
   | 'Student'
@@ -33,10 +35,10 @@ function resolveEnv(key: string, fallback: string): string {
 }
 
 /**
- * Matches the actual accounts seeded by backend/src/seeders/seedDemo.ts.
+ * Single source of truth imported from backend/src/seeders/demoCredentials.json.
  */
 export function getDemoRoles(): DemoRoleConfig[] {
-  const defaultDemoPass = resolveEnv('VITE_DEMO_PASSWORD', 'DemoPass123!');
+  const defaultDemoPass = resolveEnv('VITE_DEMO_PASSWORD', demoCredentials.defaultPassword);
 
   return [
     {
@@ -44,39 +46,36 @@ export function getDemoRoles(): DemoRoleConfig[] {
       label: 'Student',
       subtitle: 'Portal, tickets & certs',
       hasCredentials: true,
-      email: resolveEnv('VITE_DEMO_STUDENT_EMAIL', 'alice@smartworkshop.local'),
+      email: resolveEnv('VITE_DEMO_STUDENT_EMAIL', demoCredentials.accounts.Student.email),
       password: resolveEnv('VITE_DEMO_STUDENT_PASSWORD', defaultDemoPass),
-      portalNote: 'Signs into the Student Portal (/dashboard).',
+      portalNote: 'Signs into the Student Portal (/student/dashboard).',
     },
     {
       role: 'Trainer',
       label: 'Trainer',
       subtitle: 'Session check-in & rosters',
       hasCredentials: true,
-      email: resolveEnv('VITE_DEMO_TRAINER_EMAIL', 'trainer@smartworkshop.local'),
+      email: resolveEnv('VITE_DEMO_TRAINER_EMAIL', demoCredentials.accounts.Trainer.email),
       password: resolveEnv('VITE_DEMO_TRAINER_PASSWORD', defaultDemoPass),
-      portalNote:
-        'Staff role — authenticates via backend, but Trainer workflows live in Admin CRM (never routed into Student Portal).',
+      portalNote: 'Signs into the Trainer Portal (/trainer/dashboard).',
     },
     {
       role: 'Coordinator',
       label: 'Coordinator',
       subtitle: 'Workshop operations',
       hasCredentials: true,
-      email: resolveEnv('VITE_DEMO_COORDINATOR_EMAIL', 'coordinator@smartworkshop.local'),
+      email: resolveEnv('VITE_DEMO_COORDINATOR_EMAIL', demoCredentials.accounts.Coordinator.email),
       password: resolveEnv('VITE_DEMO_COORDINATOR_PASSWORD', defaultDemoPass),
-      portalNote:
-        'Staff role — authenticates via backend, but Coordinator workflows live in Admin CRM (never routed into Student Portal).',
+      portalNote: 'Signs into the Coordinator Portal (/coordinator/dashboard).',
     },
     {
       role: 'Administrator',
       label: 'Administrator',
       subtitle: 'Platform & cert approvals',
       hasCredentials: true,
-      email: resolveEnv('VITE_DEMO_ADMIN_EMAIL', 'admin@smartworkshop.local'),
+      email: resolveEnv('VITE_DEMO_ADMIN_EMAIL', demoCredentials.accounts.Administrator.email),
       password: resolveEnv('VITE_DEMO_ADMIN_PASSWORD', defaultDemoPass),
-      portalNote:
-        'Staff role — authenticates via backend, but Administrator workflows live in Admin CRM (never routed into Student Portal).',
+      portalNote: 'Signs into Admin CRM (/admin/dashboard).',
     },
     {
       role: 'Visitor',
