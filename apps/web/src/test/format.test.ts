@@ -144,8 +144,8 @@ describe('format & security helpers', () => {
 
   it('prevents open redirects via getSafeRedirectPath', () => {
     expect(getSafeRedirectPath('/workshops/ts-101')).toBe('/workshops/ts-101');
-    expect(getSafeRedirectPath('https://evil.example.com')).toBe('/dashboard');
-    expect(getSafeRedirectPath('//evil.example.com')).toBe('/dashboard');
-    expect(getSafeRedirectPath(null)).toBe('/dashboard');
+    expect(getSafeRedirectPath('https://evil.example.com')).toBe('/student/dashboard');
+    expect(getSafeRedirectPath('//evil.example.com')).toBe('/student/dashboard');
+    expect(getSafeRedirectPath(null)).toBe('/student/dashboard');
   });
 });

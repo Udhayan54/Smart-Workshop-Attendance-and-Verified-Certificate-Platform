@@ -22,7 +22,7 @@ export function LoginPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const demoEnabled = isDemoModeEnabled();
-  const nextPath = getSafeRedirectPath(searchParams.get('next'), '/dashboard');
+  const nextPath = getSafeRedirectPath(searchParams.get('next'), '/student/dashboard');
 
   const {
     register,
@@ -53,13 +53,8 @@ export function LoginPage() {
       toast.success(`Welcome back, ${user.name}!`);
       if (user.role === 'Student') {
         navigate(nextPath, { replace: true });
-      } else if (user.role === 'Trainer' || user.role === 'Coordinator') {
-        navigate(getHomePathForRole(user.role), { replace: true });
       } else {
-        toast.info(
-          `Signed in as ${user.role}. Administrator workflows are managed in the Admin CRM application.`
-        );
-        navigate('/', { replace: true });
+        navigate(getHomePathForRole(user.role), { replace: true });
       }
     } catch (err) {
       setSubmitError(getErrorMessage(err, 'Invalid email or password.'));

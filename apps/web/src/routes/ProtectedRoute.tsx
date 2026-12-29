@@ -5,9 +5,10 @@ import { PageLoader } from '@/components/common/LoadingState';
 import { UserRole } from '@/types/api';
 
 export function getHomePathForRole(role: UserRole): string {
-  if (role === 'Student') return '/dashboard';
+  if (role === 'Student') return '/student/dashboard';
   if (role === 'Trainer') return '/trainer/dashboard';
   if (role === 'Coordinator') return '/coordinator/dashboard';
+  if (role === 'Administrator') return '/admin/dashboard';
   return '/';
 }
 
@@ -79,6 +80,10 @@ export function ProtectedTrainerRoute() {
 
 export function ProtectedCoordinatorRoute() {
   return <RoleGuard requiredRole="Coordinator" portalName="Coordinator Portal" />;
+}
+
+export function ProtectedAdminRoute() {
+  return <RoleGuard requiredRole="Administrator" portalName="Admin CRM" />;
 }
 
 export function GuestRoute() {

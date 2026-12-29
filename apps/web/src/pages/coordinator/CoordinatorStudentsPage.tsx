@@ -58,6 +58,9 @@ export function CoordinatorStudentsPage() {
 
   useEffect(() => {
     void loadData();
+    const onFocus = () => void loadData();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
   }, [loadData]);
 
   const filtered = useMemo(() => {

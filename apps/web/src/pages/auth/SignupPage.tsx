@@ -18,7 +18,7 @@ export function SignupPage() {
   const [searchParams] = useSearchParams();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const nextPath = getSafeRedirectPath(searchParams.get('next'), '/dashboard');
+  const nextPath = getSafeRedirectPath(searchParams.get('next'), '/student/dashboard');
 
   const {
     register,

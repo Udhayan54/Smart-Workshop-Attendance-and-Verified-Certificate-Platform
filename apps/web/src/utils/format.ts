@@ -163,7 +163,7 @@ export function cn(...classes: Array<string | false | null | undefined>): string
   return classes.filter(Boolean).join(' ');
 }
 
-export function getSafeRedirectPath(raw: string | null | undefined, fallback = '/dashboard'): string {
+export function getSafeRedirectPath(raw: string | null | undefined, fallback = '/student/dashboard'): string {
   if (!raw || typeof raw !== 'string') return fallback;
   if (!raw.startsWith('/') || raw.startsWith('//')) return fallback;
   return raw;
