@@ -13,6 +13,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Admin Dashboard', icon: LayoutDashboard, end: true },
@@ -26,7 +27,15 @@ const NAV_ITEMS = [
 ];
 
 export const AdminLayout = () => {
+  const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const initials = (user?.name || 'AD')
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <div className="min-h-screen bg-[#F3EBDD] text-[#092F2D]">
@@ -51,7 +60,7 @@ export const AdminLayout = () => {
             </div>
             <div>
               <p className="text-sm font-semibold tracking-tight text-white">SmartWorkshop</p>
-              <p className="text-[11px] font-medium text-white/75">Member 2 · Admin CRM</p>
+              <p className="text-[11px] font-medium text-white/75">Admin CRM</p>
             </div>
           </div>
           <button
@@ -88,11 +97,13 @@ export const AdminLayout = () => {
         <div className="p-4 border-t border-white/10 shrink-0">
           <div className="flex items-center gap-3 rounded-xl bg-white/10 border border-white/10 px-3 py-2.5">
             <div className="w-9 h-9 rounded-lg bg-[#FF6A1F] flex items-center justify-center text-xs font-bold text-[#092F2D] shrink-0">
-              AD
+              {initials}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-white truncate">Admin CRM</p>
-              <p className="text-xs text-white/75 truncate">Administrator</p>
+              <p className="text-sm font-medium text-white truncate">
+                {user?.name || 'Administrator'}
+              </p>
+              <p className="text-xs text-white/75 truncate">Admin</p>
             </div>
           </div>
         </div>
@@ -117,8 +128,12 @@ export const AdminLayout = () => {
           </div>
 
           <div className="flex items-center gap-3">
+            <div className="text-right hidden sm:block">
+              <p className="text-sm font-semibold text-[#092F2D]">{user?.name}</p>
+              <p className="text-xs text-[#4A6866]">{user?.email}</p>
+            </div>
             <span className="inline-flex items-center rounded-full bg-[#EDF4F3] border border-[#E8EAE7] px-3 py-1 text-xs font-semibold text-[#013230]">
-              Admin CRM
+              Admin
             </span>
           </div>
         </header>

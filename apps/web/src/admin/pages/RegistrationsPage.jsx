@@ -120,9 +120,12 @@ export const RegistrationsPage = () => {
           <div className="flex flex-col sm:flex-row gap-3">
             <select value={workshopFilter} onChange={(e) => setWorkshopFilter(e.target.value)} className="rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-sm flex-1">
               <option value="">All Workshops</option>
-              {workshops.map((w) => (<option key={w._id} value={w._id}>
+              {workshops.map((w) => {
+                const wid = w.id || w._id;
+                return (<option key={wid} value={wid}>
                   {w.title}
-                </option>))}
+                </option>);
+              })}
             </select>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-sm">
               <option value="">All Statuses</option>
