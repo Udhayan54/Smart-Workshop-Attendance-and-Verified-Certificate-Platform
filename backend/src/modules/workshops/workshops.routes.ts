@@ -37,6 +37,7 @@ const createWorkshopSchema = z.object({
     onlineMeetingLink: z.string().trim().max(500).optional().default(''),
     timezone: z.string().trim().optional().default('Asia/Kolkata'),
     capacity: z.coerce.number().int().min(1).max(10000),
+    registrationFee: z.coerce.number().min(0).max(1000000).optional().default(0),
     registrationOpenAt: z.string().datetime().nullable().optional(),
     registrationCloseAt: z.string().datetime().nullable().optional(),
     cancellationCutoffAt: z.string().datetime().nullable().optional(),

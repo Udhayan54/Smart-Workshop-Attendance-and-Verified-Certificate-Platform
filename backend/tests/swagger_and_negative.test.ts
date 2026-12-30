@@ -123,7 +123,7 @@ describe('Swagger UI Integration, 17-Step Workflow & Negative Testing', () => {
     fs.rmSync('./storage/test_sw_uploads', { recursive: true, force: true });
   });
 
-  it('serves Swagger UI at /api-docs and valid OpenAPI 3.0.3 spec at /api-docs.json with all 78 operations', async () => {
+  it('serves Swagger UI at /api-docs and valid OpenAPI 3.0.3 spec at /api-docs.json with all 82 operations', async () => {
     const uiRes = await fetch(`${originUrl}/api-docs/`);
     assert.equal(uiRes.status, 200);
     const html = await uiRes.text();
@@ -147,7 +147,7 @@ describe('Swagger UI Integration, 17-Step Workflow & Negative Testing', () => {
     for (const methods of Object.values(spec.paths)) {
       operationCount += Object.keys(methods).length;
     }
-    assert.equal(operationCount, 78, `Expected 78 documented operations, got ${operationCount}`);
+    assert.equal(operationCount, 82, `Expected 82 documented operations, got ${operationCount}`);
   });
 
   it('allows trusted origins (3000, 3001, 5000) with credentials, blocks untrusted origins, and completes Swagger login + CSRF flow', async () => {
@@ -357,7 +357,7 @@ describe('Swagger UI Integration, 17-Step Workflow & Negative Testing', () => {
         body: JSON.stringify({ workshopId, certificateConsent: consent }),
       });
       assert.equal(r.status, 201);
-      return ((await r.json()) as { data: { registration: { id: string; ticketToken: string } } }).data.registration;
+      return ((await r.json()) as { data: { registration: { id: string; registrationRef: string; ticketToken: string } } }).data.registration;
     };
     const regBelow = await enroll(sBelow, false);
     const regExact = await enroll(sExact, false);
@@ -399,6 +399,62 @@ describe('Swagger UI Integration, 17-Step Workflow & Negative Testing', () => {
       403
     );
 
+    // Negative: Student cannot verify QR check-in -> 403 FORBIDDEN
+    assert.equal(
+      (await fetch(`${baseUrl}/attendance/check-in`, {
+        method: 'POST',
+        headers: authHeaders(sAbove),
+        body: JSON.stringify({ sessionId: sessionIds[1], ticketToken: regAbove.ticketToken }),
+      })).status,
+      403
+    );
+
+    // Negative: Mismatched workshopId & sessionId -> 400 SESSION_WORKSHOP_MISMATCH
+    const mismatchRes = await fetch(`${baseUrl}/attendance/check-in`, {
+      method: 'POST',
+      headers: authHeaders(admin),
+      body: JSON.stringify({
+        sessionId: sessionIds[0],
+        workshopId: categoryId, // valid ObjectId, wrong workshop
+        ticketToken: regAbove.ticketToken,
+      }),
+    });
+    assert.equal(mismatchRes.status, 400);
+
+    // Negative: Invalid registration reference -> 404 INVALID_TICKET
+    assert.equal(
+      (await fetch(`${baseUrl}/attendance/check-in`, {
+        method: 'POST',
+        headers: authHeaders(admin),
+        body: JSON.stringify({ sessionId: sessionIds[0], ticketToken: 'REG-DOESNOTEXIST' }),
+      })).status,
+      404
+    );
+
+    // Admin CAN verify QR check-in using registrationRef (REG-...)
+    const adminRefCheckIn = await fetch(`${baseUrl}/attendance/check-in`, {
+      method: 'POST',
+      headers: authHeaders(admin),
+      body: JSON.stringify({
+        sessionId: sessionIds[0],
+        workshopId,
+        ticketToken: regExact.registrationRef,
+      }),
+    });
+    assert.equal(adminRefCheckIn.status, 201);
+
+    // Roster returns accurate summary counts (including pendingCount)
+    const rosterRes = await fetch(`${baseUrl}/attendance/sessions/${sessionIds[0]}/roster`, {
+      headers: { Cookie: admin.cookie },
+    });
+    assert.equal(rosterRes.status, 200);
+    const rosterSummary = ((await rosterRes.json()) as {
+      data: { summary: { totalConfirmed: number; presentCount: number; pendingCount: number } };
+    }).data.summary;
+    assert.equal(rosterSummary.totalConfirmed, 3);
+    assert.equal(rosterSummary.presentCount, 1);
+    assert.equal(rosterSummary.pendingCount, 2);
+
     // Step 5 verification: Trainer A denied on overridden session 2; Trainer B allowed
     assert.equal(
       (await fetch(`${baseUrl}/attendance/check-in`, {
@@ -432,8 +488,7 @@ describe('Swagger UI Integration, 17-Step Workflow & Negative Testing', () => {
     await mark(0, regAbove.id, 'Present');
     await mark(2, regAbove.id, 'Present');
     await mark(3, regAbove.id, 'Present');
-    // Exact: 3/4 (75%)
-    await mark(0, regExact.id, 'Present');
+    // Exact: 3/4 (75%) — session 0 already checked in by Admin via registrationRef above
     await mark(1, regExact.id, 'Present');
     await mark(2, regExact.id, 'Present');
     // Below: 2/4 (50%)
@@ -544,5 +599,62 @@ describe('Swagger UI Integration, 17-Step Workflow & Negative Testing', () => {
       403
     );
     await assert.rejects(() => AuditLogModel.deleteMany({}).exec(), /immutable/i);
+
+    // Contact form persistence & Admin contact-messages API
+    assert.equal(
+      (await fetch(`${baseUrl}/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'A', email: 'bad', subject: 'Hi', message: 'short' }),
+      })).status,
+      400
+    );
+    const contactCreate = await fetch(`${baseUrl}/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Contact Tester',
+        email: 'tester@example.com',
+        phone: '9876543210',
+        subject: 'Workshop question',
+        message: 'Testing real MongoDB persistence for contact form.',
+      }),
+    });
+    assert.equal(contactCreate.status, 201);
+    const contactData = ((await contactCreate.json()) as { data: { id: string; reference: string; status: string } }).data;
+    assert.match(contactData.reference, /^MSG-/);
+    assert.equal(contactData.status, 'OPEN');
+
+    // Unauthenticated & Student denied on admin contact-messages
+    assert.equal((await fetch(`${baseUrl}/admin/contact-messages`)).status, 401);
+    assert.equal(
+      (await fetch(`${baseUrl}/admin/contact-messages`, { headers: { Cookie: sAbove.cookie } })).status,
+      403
+    );
+
+    // Admin can list, view, and update status
+    const listMsgs = await fetch(`${baseUrl}/admin/contact-messages?search=${contactData.reference}`, {
+      headers: { Cookie: admin.cookie },
+    });
+    assert.equal(listMsgs.status, 200);
+    const listed = ((await listMsgs.json()) as { data: { messages: Array<{ id: string; reference: string }> } }).data.messages;
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0].reference, contactData.reference);
+
+    const getMsg = await fetch(`${baseUrl}/admin/contact-messages/${contactData.id}`, {
+      headers: { Cookie: admin.cookie },
+    });
+    assert.equal(getMsg.status, 200);
+
+    const patchMsg = await fetch(`${baseUrl}/admin/contact-messages/${contactData.id}`, {
+      method: 'PATCH',
+      headers: authHeaders(admin),
+      body: JSON.stringify({ status: 'RESOLVED' }),
+    });
+    assert.equal(patchMsg.status, 200);
+    assert.equal(
+      ((await patchMsg.json()) as { data: { message: { status: string } } }).data.message.status,
+      'RESOLVED'
+    );
   });
 });

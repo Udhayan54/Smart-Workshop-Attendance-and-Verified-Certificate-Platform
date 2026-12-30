@@ -19,14 +19,19 @@ export function ContactPage() {
     formState: { errors, isSubmitting },
   } = useForm<ContactFormValues>({
     resolver: zodResolver(contactSchema),
-    defaultValues: { name: '', email: '', subject: '', message: '', website: '' },
+    defaultValues: { name: '', email: '', phone: '', subject: '', message: '', website: '' },
   });
 
   const onSubmit = async (values: ContactFormValues) => {
+    if (isSubmitting) return;
     setSubmitError(null);
     try {
       const res = await supportService.submitContact(values);
-      setSubmittedRef(res.reference || 'RECEIVED');
+      if (!res.reference) {
+        setSubmitError('Message could not be confirmed by the server. Please try again.');
+        return;
+      }
+      setSubmittedRef(res.reference);
       reset();
     } catch (err) {
       setSubmitError(getErrorMessage(err, 'Could not send your message. Please try again.'));
@@ -81,13 +86,17 @@ export function ContactPage() {
                 </p>
               )}
               <div className="mt-6">
-                <button
-                  type="button"
-                  onClick={() => setSubmittedRef(null)}
-                  className="btn-secondary"
-                >
-                  Send Another Message
-                </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmittedRef(null);
+                  setSubmitError(null);
+                  reset({ name: '', email: '', phone: '', subject: '', message: '', website: '' });
+                }}
+                className="btn-secondary"
+              >
+                Send Another Message
+              </button>
               </div>
             </div>
           ) : (
@@ -130,12 +139,22 @@ export function ContactPage() {
                 </FormField>
               </div>
 
-              <FormField
-                id="contact-subject"
-                label="Subject"
-                required
-                error={errors.subject?.message}
-              >
+                <FormField id="contact-phone" label="Phone Number" error={errors.phone?.message}>
+                  <input
+                    id="contact-phone"
+                    type="tel"
+                    placeholder="Optional phone number"
+                    className="input-field"
+                    {...register('phone')}
+                  />
+                </FormField>
+
+                <FormField
+                  id="contact-subject"
+                  label="Subject"
+                  required
+                  error={errors.subject?.message}
+                >
                 <input
                   id="contact-subject"
                   type="text"

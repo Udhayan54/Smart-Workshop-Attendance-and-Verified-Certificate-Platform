@@ -250,6 +250,11 @@ export interface CertificateVerificationResult {
     certificateId: string;
     participantName: string;
     workshopTitle: string;
+    workshopDescription?: string;
+    registrationRef?: string;
+    completedAt?: string | null;
+    totalSessions?: number;
+    attendancePercentage?: number;
     issuedAt: string | null;
     revokedAt?: string | null;
     revokeReason?: string;

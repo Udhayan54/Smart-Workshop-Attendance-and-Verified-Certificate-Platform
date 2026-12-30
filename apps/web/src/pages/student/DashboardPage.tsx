@@ -9,7 +9,6 @@ import {
   Compass,
   LifeBuoy,
   Ticket,
-  User,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -349,10 +348,6 @@ export function DashboardPage() {
           <Link to="/support" className="btn-secondary py-2">
             <LifeBuoy className="h-4 w-4" />
             Get Support
-          </Link>
-          <Link to="/profile" className="btn-secondary py-2">
-            <User className="h-4 w-4" />
-            Edit Profile
           </Link>
         </div>
       </div>

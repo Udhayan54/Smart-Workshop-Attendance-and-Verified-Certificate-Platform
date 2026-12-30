@@ -30,6 +30,7 @@ export interface IWorkshop extends Document {
   timezone: string;
   capacity: number;
   reservedCount: number;
+  registrationFee: number;
   registrationOpenAt: Date | null;
   registrationCloseAt: Date | null;
   cancellationCutoffAt: Date | null;
@@ -131,6 +132,11 @@ const workshopSchema = new Schema<IWorkshop>(
       type: Number,
       default: 0,
       min: 0,
+    },
+    registrationFee: {
+      type: Number,
+      default: 0,
+      min: [0, 'Registration fee cannot be negative'],
     },
     registrationOpenAt: {
       type: Date,
