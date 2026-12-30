@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from './components/AdminLayout';
 import { AttendancePage } from './pages/AttendancePage';
 import { CertificatesPage } from './pages/CertificatesPage';
+import { ContactMessagesPage } from './pages/ContactMessagesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { UsersDirectoryPage } from './pages/UsersDirectoryPage';
@@ -41,6 +42,7 @@ export default function App() {
           />
           <Route path="attendance" element={<AttendancePage />} />
           <Route path="certificates" element={<CertificatesPage />} />
+          <Route path="contact-messages" element={<ContactMessagesPage />} />
           <Route path="reports" element={<ReportsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />

@@ -34,8 +34,10 @@ npm run seed:admin
 - `npm run build` — Compile TypeScript to `dist/`
 - `npm start` — Run compiled production server
 - `npm run typecheck` — Type-check without emitting files
-- `npm test` — Run all automated tests (`phase2.auth.test.ts` + `phase3_8.e2e.test.ts`)
-- `npm run seed:admin` — Securely create the first Administrator and default settings
+- `npm test` — Run all automated backend test suites
+- `npm run seed` — Idempotently seed 10 upcoming `Published` demo workshops (+ 8 categories, trainers, coordinators, and 2 sessions each)
+- `npm run seed:demo` — Idempotently seed sample data across all 12 collections (development only)
+- `npm run seed:admin` — Securely create the first Administrator and default settings (development only)
 
 ## Authentication & CSRF Integration
 

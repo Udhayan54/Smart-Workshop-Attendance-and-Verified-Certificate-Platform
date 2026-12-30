@@ -139,7 +139,7 @@ export const workflowPaths: Record<string, Record<string, unknown>> = {
     post: {
       tags: ['Attendance'],
       summary: 'QR ticket check-in',
-      description: 'Marks student Present via QR ticketToken inside check-in window. Duplicate scan returns 200 with duplicate=true. Enforces session-level Trainer override. Required Role: Administrator, assigned Coordinator, session-authorized Trainer. CSRF required.',
+      description: 'Marks student Present via QR ticketToken (TKT-...) or registrationRef (REG-...) inside check-in window. Optional workshopId verifies session belongs to that workshop. Duplicate scan returns 200 with duplicate=true. Enforces session-level Trainer override. Required Role: Administrator, assigned Coordinator, session-authorized Trainer. CSRF required.',
       security: authCsrfSecurity,
       requestBody: {
         required: true,
@@ -148,7 +148,11 @@ export const workflowPaths: Record<string, Record<string, unknown>> = {
             schema: {
               type: 'object',
               required: ['sessionId', 'ticketToken'],
-              properties: { sessionId: { type: 'string' }, ticketToken: { type: 'string', example: 'TKT-...' } },
+              properties: {
+                sessionId: { type: 'string' },
+                workshopId: { type: 'string', description: 'Optional workshop ID to cross-check session ownership' },
+                ticketToken: { type: 'string', example: 'TKT-... or REG-...' },
+              },
             },
           },
         },
@@ -503,7 +507,95 @@ export const workflowPaths: Record<string, Record<string, unknown>> = {
     },
   },
 
-  // 10. Support, Notifications, Content, Settings & Audit Logs
+  // 10. Contact Messages, Support, Notifications, Content, Settings & Audit Logs
+  '/contact': {
+    post: {
+      tags: ['Support Tickets'],
+      summary: 'Submit public contact message (stored in contactMessages)',
+      description: 'Public contact form endpoint (rate limited: 15/15m) with honeypot field "website". Saves message with unique MSG- reference to MongoDB before returning 201. Required Role: Public (Visitor).',
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['name', 'email', 'subject', 'message'],
+              properties: {
+                name: { type: 'string', example: 'Visitor Name' },
+                email: { type: 'string', format: 'email', example: 'visitor@example.com' },
+                phone: { type: 'string', example: '9876543210' },
+                subject: { type: 'string', example: 'Workshop inquiry' },
+                message: { type: 'string', minLength: 10, example: 'I would like to know more about the upcoming workshops.' },
+                website: { type: 'string', description: 'Honeypot spam field (leave empty)' },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '201': { description: 'Contact message saved with unique reference' },
+        '400': errResp('Validation failed', 'VALIDATION_ERROR', 'Validation failed'),
+        '429': errResp('Rate limited', 'RATE_LIMITED', 'Too many contact messages. Please try again later.'),
+      },
+    },
+  },
+  '/admin/contact-messages': {
+    get: {
+      tags: ['Support Tickets'],
+      summary: 'List contact messages (Admin/Coordinator)',
+      description: 'Lists submitted contact messages with optional search, status filter (OPEN, IN_PROGRESS, RESOLVED), and pagination. Required Role: Administrator, Coordinator.',
+      security: authSecurity,
+      parameters: [
+        { name: 'status', in: 'query', schema: { type: 'string', enum: ['OPEN', 'IN_PROGRESS', 'RESOLVED'] } },
+        { name: 'search', in: 'query', schema: { type: 'string' } },
+        { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
+        { name: 'limit', in: 'query', schema: { type: 'integer', default: 20 } },
+      ],
+      responses: {
+        '200': { description: 'Contact messages retrieved' },
+        '401': errResp('Unauthorized', 'UNAUTHORIZED', 'Authentication required'),
+        '403': errResp('Forbidden', 'FORBIDDEN', 'You do not have permission to perform this action'),
+      },
+    },
+  },
+  '/admin/contact-messages/{id}': {
+    get: {
+      tags: ['Support Tickets'],
+      summary: 'Get contact message details (Admin/Coordinator)',
+      description: 'Returns a single contact message by MongoDB ID. Required Role: Administrator, Coordinator.',
+      security: authSecurity,
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: {
+        '200': { description: 'Contact message retrieved' },
+        '400': errResp('Invalid ID', 'INVALID_ID', 'Invalid contact message ID'),
+        '404': errResp('Not found', 'CONTACT_MESSAGE_NOT_FOUND', 'Contact message not found'),
+      },
+    },
+    patch: {
+      tags: ['Support Tickets'],
+      summary: 'Update contact message status (Admin/Coordinator)',
+      description: 'Updates status (OPEN, IN_PROGRESS, RESOLVED) and records an audit log entry. Required Role: Administrator, Coordinator. CSRF required.',
+      security: authCsrfSecurity,
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['status'],
+              properties: { status: { type: 'string', enum: ['OPEN', 'IN_PROGRESS', 'RESOLVED'] } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Contact message status updated' },
+        '400': errResp('Invalid ID or status', 'VALIDATION_ERROR', 'Validation failed'),
+        '404': errResp('Not found', 'CONTACT_MESSAGE_NOT_FOUND', 'Contact message not found'),
+      },
+    },
+  },
   '/support/contact': {
     post: {
       tags: ['Support Tickets'],

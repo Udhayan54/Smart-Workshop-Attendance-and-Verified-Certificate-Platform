@@ -5,6 +5,7 @@ import {
   BarChart3,
   CalendarCheck,
   LayoutDashboard,
+  Mail,
   Menu,
   Presentation,
   ShieldCheck,
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { to: '/admin/coordinators', label: 'Coordinators', icon: ShieldCheck },
   { to: '/admin/attendance', label: 'Attendance Approval', icon: CalendarCheck },
   { to: '/admin/certificates', label: 'Certificate Approval', icon: Award },
+  { to: '/admin/contact-messages', label: 'Contact Messages', icon: Mail },
   { to: '/admin/reports', label: 'Reports & Analytics', icon: BarChart3 },
 ];
 

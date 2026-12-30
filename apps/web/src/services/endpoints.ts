@@ -251,6 +251,7 @@ export const certificatesService = {
 export interface ContactPayload {
   name: string;
   email: string;
+  phone?: string;
   subject: string;
   message: string;
   website?: string;
@@ -258,10 +259,9 @@ export interface ContactPayload {
 
 export const supportService = {
   async submitContact(payload: ContactPayload): Promise<{ reference?: string; message: string }> {
-    const res = await apiClient.post<ApiSuccessResponse<{ reference?: string; received?: boolean }>>(
-      '/support/contact',
-      payload
-    );
+    const res = await apiClient.post<
+      ApiSuccessResponse<{ id?: string; reference?: string; status?: string; received?: boolean }>
+    >('/contact', payload);
     return { reference: res.data.data?.reference, message: res.data.message };
   },
 
