@@ -21,6 +21,7 @@ import { attendanceRouter } from './modules/attendance/attendance.routes';
 import { certificatesRouter } from './modules/certificates/certificates.routes';
 import { reportsRouter } from './modules/reports/reports.routes';
 import { supportRouter } from './modules/support/support.routes';
+import { adminContactRouter, contactPublicRouter } from './modules/contact/contact.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -103,6 +104,8 @@ export function createApp(): Express {
   app.use(`${env.API_PREFIX}/certificates`, certificatesRouter);
   app.use(`${env.API_PREFIX}/reports`, reportsRouter);
   app.use(`${env.API_PREFIX}/support`, supportRouter);
+  app.use(`${env.API_PREFIX}/contact`, contactPublicRouter);
+  app.use(`${env.API_PREFIX}/admin/contact-messages`, adminContactRouter);
 
   // 404 & global error handlers
   app.use(notFoundHandler);

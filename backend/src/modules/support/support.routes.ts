@@ -13,6 +13,7 @@ import { NotificationModel } from './notification.model';
 import { notifyUser } from './notification.service';
 import { getOrCreateSettings } from './settings.model';
 import { TicketModel } from './ticket.model';
+import { ContactMessageModel } from '../contact/contactMessage.model';
 
 const router = Router();
 
@@ -109,6 +110,22 @@ router.post('/contact', contactLimiter, validate(contactSchema), async (req: Req
       message: req.body.message,
       status: 'Open',
     });
+    // Mirror into contactMessages collection for Admin CRM consistency
+    await ContactMessageModel.updateOne(
+      { reference: ticket.reference },
+      {
+        $setOnInsert: {
+          reference: ticket.reference,
+          name: req.body.name,
+          email: req.body.email,
+          phone: typeof req.body.phone === 'string' ? req.body.phone : '',
+          subject: req.body.subject,
+          message: req.body.message,
+          status: 'OPEN',
+        },
+      },
+      { upsert: true }
+    );
     sendSuccess(res, { reference: ticket.reference }, 'Thank you for contacting us. We will respond shortly.', 201);
   } catch (err) {
     next(err);

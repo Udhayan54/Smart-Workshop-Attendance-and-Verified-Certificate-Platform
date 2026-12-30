@@ -65,7 +65,11 @@ export async function calculateEligibility(
 const qrCheckInSchema = z.object({
   body: z.object({
     sessionId: z.string().refine((v) => Types.ObjectId.isValid(v), 'Invalid session ID'),
-    ticketToken: z.string().trim().min(5, 'Ticket token is required'),
+    workshopId: z
+      .string()
+      .refine((v) => Types.ObjectId.isValid(v), 'Invalid workshop ID')
+      .optional(),
+    ticketToken: z.string().trim().min(5, 'Ticket token or registration reference is required'),
   }),
 });
 
@@ -105,6 +109,13 @@ router.post(
       if (!workshop) {
         throw new AppError('Workshop not found', 404, 'WORKSHOP_NOT_FOUND');
       }
+      if (req.body.workshopId && workshop._id.toString() !== req.body.workshopId) {
+        throw new AppError(
+          'Selected session does not belong to the specified workshop',
+          400,
+          'SESSION_WORKSHOP_MISMATCH'
+        );
+      }
       if (!isStaffAssignedToSession(req.user!, workshop, session)) {
         throw new AppError('You are not assigned to this workshop/session', 403, 'WORKSHOP_ACCESS_DENIED');
       }
@@ -114,12 +125,20 @@ router.post(
         throw new AppError('Check-in window is not open for this session', 400, 'CHECKIN_WINDOW_CLOSED');
       }
 
+      const tokenOrRef = req.body.ticketToken.trim();
       const registration = await RegistrationModel.findOne({
-        ticketToken: req.body.ticketToken,
         workshopId: workshop._id,
+        $or: [
+          { ticketToken: tokenOrRef },
+          { registrationRef: tokenOrRef.toUpperCase() },
+        ],
       });
       if (!registration) {
-        throw new AppError('Invalid ticket for this workshop', 404, 'INVALID_TICKET');
+        throw new AppError(
+          'Invalid ticket token or registration reference for this workshop',
+          404,
+          'INVALID_TICKET'
+        );
       }
       if (registration.status !== 'Confirmed') {
         throw new AppError('Cancelled registration ticket cannot be checked in', 400, 'TICKET_CANCELLED');
@@ -408,7 +427,15 @@ router.get(
         };
       });
 
-      sendSuccess(res, { session, roster }, 'Session attendance roster retrieved', 200);
+      const summary = {
+        totalConfirmed: roster.length,
+        presentCount: roster.filter((r) => r.status === 'Present').length,
+        absentCount: roster.filter((r) => r.status === 'Absent').length,
+        excusedCount: roster.filter((r) => r.status === 'Excused').length,
+        pendingCount: roster.filter((r) => r.status === 'Not marked').length,
+      };
+
+      sendSuccess(res, { session, roster, summary }, 'Session attendance roster retrieved', 200);
     } catch (err) {
       next(err);
     }

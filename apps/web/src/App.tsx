@@ -210,15 +210,19 @@ export function AppRoutes() {
             }
           />
 
-          {/* Guest-only Auth Routes */}
+          {/* Guest-only Auth Routes inside Public Layout */}
           <Route element={<GuestRoute />}>
-            <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           </Route>
 
           {/* Password reset stays accessible even if an old cookie exists */}
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+        </Route>
+
+        {/* Standalone Login Page (no public navbar or footer) */}
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<LoginPage />} />
         </Route>
 
         {/* Protected Student Portal */}
