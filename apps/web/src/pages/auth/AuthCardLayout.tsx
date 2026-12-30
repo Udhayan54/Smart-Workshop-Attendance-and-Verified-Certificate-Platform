@@ -20,7 +20,7 @@ export function AuthCardLayout({
   maxWidthClass = 'max-w-md',
 }: AuthCardLayoutProps) {
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+    <div className="relative flex min-h-screen items-center justify-center bg-cream px-4 py-12 sm:px-6 lg:px-8">
       <FluidAuthBackdrop />
       <div className={cn('w-full', maxWidthClass)}>
         <div className="mb-6 text-center">

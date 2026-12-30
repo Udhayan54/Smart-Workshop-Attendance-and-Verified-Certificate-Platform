@@ -17,6 +17,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { supportService } from '@/services/endpoints';
 import { cn } from '@/utils/format';
+import { HeaderProfileBadge } from '@/components/layout/HeaderProfileBadge';
 
 const SIDEBAR_ITEMS = [
   { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -26,11 +27,11 @@ const SIDEBAR_ITEMS = [
   { to: '/certificates', label: 'My Certificates', icon: Award },
   { to: '/notifications', label: 'Notifications', icon: Bell, badgeKey: 'notifications' as const },
   { to: '/support', label: 'Support', icon: LifeBuoy },
-  { to: '/profile', label: 'Profile', icon: User },
+  { to: '/profile', label: 'My Profile', icon: User },
 ];
 
 export function StudentLayout() {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -130,15 +131,6 @@ export function StudentLayout() {
         {renderNavLinks()}
 
         <div className="border-t border-surface-gray p-4">
-          <div className="mb-3 flex items-center gap-3 rounded-xl bg-cream-light p-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-deep text-sm font-semibold text-white">
-              {user?.name?.charAt(0).toUpperCase() || 'S'}
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-teal-deep">{user?.name}</p>
-              <p className="truncate text-xs text-teal-muted">{user?.email}</p>
-            </div>
-          </div>
           <button type="button" onClick={handleLogout} className="btn-secondary w-full py-2">
             <LogOut className="h-4 w-4" />
             Logout
@@ -202,7 +194,7 @@ export function StudentLayout() {
               ← Public Website
             </Link>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <Link
               to="/notifications"
               className="relative rounded-xl p-2 text-teal-deep hover:bg-cream-light"
@@ -213,24 +205,7 @@ export function StudentLayout() {
                 <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent" />
               )}
             </Link>
-            <Link
-              to="/profile"
-              className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-medium text-teal-deep hover:bg-cream-light"
-            >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-deep text-xs font-semibold text-white">
-                {user?.name?.charAt(0).toUpperCase() || 'S'}
-              </span>
-              <span className="hidden max-w-[140px] truncate sm:inline">{user?.name}</span>
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="btn-secondary px-3 py-1.5 text-xs"
-              aria-label="Logout"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Logout</span>
-            </button>
+            <HeaderProfileBadge profilePath="/profile" />
           </div>
         </header>
 

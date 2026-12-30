@@ -137,10 +137,10 @@ describe('Member 2 frontend security & core UI flows', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Valid Certificate')).toBeInTheDocument();
+      expect(screen.getByText('Certificate Verified')).toBeInTheDocument();
     });
-    expect(screen.getByText('A**** O**')).toBeInTheDocument();
-    expect(screen.getByText('Cloud Workshop')).toBeInTheDocument();
+    expect(screen.getAllByText('A**** O**').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Cloud Workshop').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/@/)).not.toBeInTheDocument();
     unmount();
 
@@ -164,7 +164,7 @@ describe('Member 2 frontend security & core UI flows', () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByText('Revoked Certificate')).toBeInTheDocument();
+    expect(await screen.findByText('Certificate Revoked')).toBeInTheDocument();
     expect(screen.getByText('Issued in error')).toBeInTheDocument();
     r2.unmount();
 
