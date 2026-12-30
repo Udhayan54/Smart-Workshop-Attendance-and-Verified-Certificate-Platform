@@ -40,7 +40,6 @@ export function CoordinatorLayout() {
   return (
     <PortalLayout
       portalTitle="Coordinator Portal"
-      portalSubtitle="Coordinator Workspace"
       notificationsPath="/coordinator/notifications"
       profilePath="/coordinator/profile"
       navItems={COORDINATOR_NAV_ITEMS}

@@ -30,7 +30,6 @@ export function TrainerLayout() {
   return (
     <PortalLayout
       portalTitle="Trainer Portal"
-      portalSubtitle="Trainer Workspace"
       notificationsPath="/trainer/notifications"
       profilePath="/trainer/profile"
       navItems={TRAINER_NAV_ITEMS}
