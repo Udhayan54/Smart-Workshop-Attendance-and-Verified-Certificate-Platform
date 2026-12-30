@@ -235,3 +235,65 @@ export async function confirmPasswordReset(
 export function getPublicProfile(user: IUser): PublicUser {
   return toPublicUser(user);
 }
+
+export async function devAutoLoginAdmin(input: {
+  userAgent?: string;
+  ipAddress?: string;
+  previousSessionToken?: string;
+}): Promise<{
+  user: PublicUser;
+  rawSessionToken: string;
+  rawCsrfToken: string;
+  expiresAt: Date;
+}> {
+  if (env.NODE_ENV !== 'development' || !env.DEV_AUTH_BYPASS) {
+    throw new AppError('Development auto-login is disabled', 403, 'DEV_AUTH_DISABLED');
+  }
+
+  if (!env.SEED_ADMIN_EMAIL) {
+    throw new AppError('SEED_ADMIN_EMAIL is not configured', 400, 'SEED_ADMIN_EMAIL_MISSING');
+  }
+
+  const user = await UserModel.findOne({
+    email: env.SEED_ADMIN_EMAIL,
+    role: 'Administrator',
+    status: 'active',
+  });
+  if (!user) {
+    throw new AppError(
+      'Active Administrator account for SEED_ADMIN_EMAIL not found',
+      404,
+      'ADMIN_NOT_FOUND'
+    );
+  }
+
+  if (input.previousSessionToken) {
+    const previousHash = hashToken(input.previousSessionToken);
+    await SessionAuthModel.updateOne(
+      { tokenHash: previousHash, revokedAt: null },
+      { $set: { revokedAt: new Date() } }
+    );
+  }
+
+  const rawSessionToken = generateSecureToken(32);
+  const rawCsrfToken = generateSecureToken(32);
+  const expiresAt = new Date(Date.now() + env.SESSION_TTL_HOURS * 60 * 60 * 1000);
+
+  await SessionAuthModel.create({
+    userId: user._id,
+    tokenHash: hashToken(rawSessionToken),
+    csrfTokenHash: hashToken(rawCsrfToken),
+    userAgent: (input.userAgent ?? '').slice(0, 512),
+    ipAddress: (input.ipAddress ?? '').slice(0, 100),
+    expiresAt,
+    lastActiveAt: new Date(),
+    revokedAt: null,
+  });
+
+  return {
+    user: toPublicUser(user),
+    rawSessionToken,
+    rawCsrfToken,
+    expiresAt,
+  };
+}

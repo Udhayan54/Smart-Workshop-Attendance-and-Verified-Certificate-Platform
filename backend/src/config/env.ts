@@ -64,6 +64,12 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === 'true')),
+
+  DEV_AUTH_BYPASS: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SEED_ADMIN_EMAIL: z.string().trim().toLowerCase().optional().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -73,4 +79,15 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = parsed.data;
+if (parsed.data.DEV_AUTH_BYPASS && parsed.data.NODE_ENV === 'production') {
+  console.error(
+    'SECURITY ERROR: DEV_AUTH_BYPASS=true is forbidden when NODE_ENV=production'
+  );
+  process.exit(1);
+}
+
+export const env = {
+  ...parsed.data,
+  DEV_AUTH_BYPASS:
+    parsed.data.NODE_ENV === 'development' ? parsed.data.DEV_AUTH_BYPASS : false,
+};

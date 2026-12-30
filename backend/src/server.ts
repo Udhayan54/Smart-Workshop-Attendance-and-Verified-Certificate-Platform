@@ -12,17 +12,22 @@ async function startServer(): Promise<void> {
     await connectDatabase();
 
     const app = createApp();
-    server = app.listen(env.PORT, () => {
+    const listenCallback = () => {
       logger.info(
         {
           port: env.PORT,
+          host: env.NODE_ENV === 'development' ? '127.0.0.1' : '0.0.0.0',
           apiPrefix: env.API_PREFIX,
           healthUrl: `http://localhost:${env.PORT}${env.API_PREFIX}/health`,
           ...(isSwaggerEnabled() ? { swaggerUrl: `http://localhost:${env.PORT}/api-docs` } : {}),
         },
         'Smart Workshop backend server is running'
       );
-    });
+    };
+    server =
+      env.NODE_ENV === 'development'
+        ? app.listen(env.PORT, '127.0.0.1', listenCallback)
+        : app.listen(env.PORT, listenCallback);
   } catch (err) {
     logger.fatal({ err }, 'Failed to start server');
     process.exit(1);

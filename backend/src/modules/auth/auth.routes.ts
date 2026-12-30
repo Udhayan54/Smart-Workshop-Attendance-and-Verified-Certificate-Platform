@@ -4,6 +4,7 @@ import { requireAuth, requireCsrf } from '../../common/middleware/auth.middlewar
 import { validate } from '../../common/middleware/validate';
 import {
   csrfController,
+  devLoginController,
   forgotPasswordController,
   loginController,
   logoutController,
@@ -36,6 +37,7 @@ const authLimiter = rateLimit({
 
 router.post('/register', authLimiter, validate(registerSchema), registerController);
 router.post('/login', authLimiter, validate(loginSchema), loginController);
+router.post('/dev-login', devLoginController);
 router.post('/logout', requireAuth, requireCsrf, logoutController);
 router.get('/me', requireAuth, meController);
 router.get('/csrf', requireAuth, csrfController);
