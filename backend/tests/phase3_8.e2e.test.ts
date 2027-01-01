@@ -485,13 +485,13 @@ describe('Phases 3–8 – Full Backend Integration & E2E Workflow', () => {
     });
     assert.equal(ineligible.status, 400);
 
-    // Eligible student receives PDF certificate
+    // Eligible student receives PDF certificate (auto-created PendingApproval approved -> 200)
     const issue = await fetch(`${baseUrl}/certificates/issue`, {
       method: 'POST',
       headers: authHeaders(admin),
       body: JSON.stringify({ registrationId: reg1Id }),
     });
-    assert.equal(issue.status, 201);
+    assert.equal(issue.status, 200);
     const issueBody = (await issue.json()) as {
       data: { certificate: { id: string; certificateId: string; status: string } };
     };

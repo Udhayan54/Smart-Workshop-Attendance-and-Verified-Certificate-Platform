@@ -1,4 +1,3 @@
-import crypto from 'crypto';
 import fs from 'fs';
 import { Router, Request, Response, NextFunction } from 'express';
 import { Types } from 'mongoose';
@@ -17,19 +16,15 @@ import { notifyUser } from '../support/notification.service';
 import { getOrCreateSettings } from '../support/settings.model';
 import { assertCanManageWorkshop } from '../workshops/workshop.helpers';
 import { WorkshopModel } from '../workshops/workshop.model';
+import {
+  generateCertificateId,
+  generateVerificationToken,
+  syncPendingCertificatesForWorkshop,
+} from './certificate.helpers';
 import { CertificateModel, ICertificate } from './certificate.model';
 import { generateCertificatePdf } from './certificate.pdf';
 
 const router = Router();
-
-function generateCertificateId(): string {
-  const year = new Date().getUTCFullYear();
-  return `CERT-${year}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-}
-
-function generateVerificationToken(): string {
-  return crypto.randomBytes(16).toString('hex');
-}
 
 function maskName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -230,36 +225,16 @@ router.post(
       assertCanManageWorkshop(req.user!, existingWorkshop);
       const workshop = await assertWorkshopReadyForCertificates(existingWorkshop._id);
 
-      const registrations = await RegistrationModel.find({
+      const syncResult = await syncPendingCertificatesForWorkshop(workshop._id, {
+        actorId: req.user!._id,
+        actorRole: req.user!.role,
+        ipAddress: req.ip,
+      });
+
+      const pendingCertificates = await CertificateModel.find({
         workshopId: workshop._id,
-        status: 'Confirmed',
-      }).populate('studentId', 'name email');
-
-      const submitted: ICertificate[] = [];
-      for (const reg of registrations) {
-        const student = reg.studentId as unknown as { _id: Types.ObjectId; name: string; email: string };
-        const calc = await calculateEligibility(workshop._id, student._id);
-        if (!calc.isEligible) continue;
-
-        const existing = await CertificateModel.findOne({ registrationId: reg._id });
-        if (existing) continue;
-
-        const cert = await CertificateModel.create({
-          certificateId: generateCertificateId(),
-          verificationToken: generateVerificationToken(),
-          workshopId: workshop._id,
-          registrationId: reg._id,
-          studentId: student._id,
-          studentNameSnapshot: student.name,
-          workshopTitleSnapshot: workshop.title,
-          attendancePercentageSnapshot: calc.attendancePercentage,
-          consentToDisplayName: reg.certificateConsent,
-          status: 'PendingApproval',
-          submittedBy: req.user!._id,
-          submittedAt: new Date(),
-        });
-        submitted.push(cert);
-      }
+        status: 'PendingApproval',
+      }).sort({ createdAt: -1 });
 
       await logAudit({
         actorId: req.user!._id,
@@ -267,11 +242,23 @@ router.post(
         action: 'CERTIFICATES_BATCH_SUBMITTED',
         entityType: 'Workshop',
         entityId: workshop._id,
-        metadata: { count: submitted.length },
+        metadata: {
+          newlyCreatedCount: syncResult.createdCount,
+          pendingCount: pendingCertificates.length,
+        },
         ipAddress: req.ip,
       });
 
-      sendSuccess(res, { submittedCount: submitted.length, certificates: submitted }, 'Batch submitted for approval', 201);
+      sendSuccess(
+        res,
+        {
+          submittedCount: pendingCertificates.length,
+          newlyCreatedCount: syncResult.createdCount,
+          certificates: pendingCertificates,
+        },
+        'Batch submitted for approval',
+        201
+      );
     } catch (err) {
       next(err);
     }
@@ -316,8 +303,27 @@ router.post(
         }
         existing.issuedBy = req.user!._id;
         existing.issuedAt = new Date();
-        await renderAndSavePdf(existing);
-        sendSuccess(res, { certificate: existing }, 'Certificate issued successfully', 200);
+        const rendered = await renderAndSavePdf(existing);
+        if (rendered.status === 'Issued') {
+          await notifyUser({
+            userId: student._id,
+            eventKey: `certificate_issued:${rendered._id.toString()}`,
+            type: 'certificate_issued',
+            title: 'Certificate Issued',
+            message: `Your certificate (${rendered.certificateId}) for "${workshop.title}" is ready to download.`,
+            metadata: { certificateId: rendered.certificateId, workshopId: workshop._id.toString() },
+          });
+        }
+        await logAudit({
+          actorId: req.user!._id,
+          actorRole: req.user!.role,
+          action: 'CERTIFICATE_ISSUED',
+          entityType: 'Certificate',
+          entityId: rendered._id,
+          metadata: { certificateId: rendered.certificateId, status: rendered.status },
+          ipAddress: req.ip,
+        });
+        sendSuccess(res, { certificate: rendered }, 'Certificate issued successfully', 200);
         return;
       }
 
@@ -590,7 +596,7 @@ router.post(
   }
 );
 
-// ADMIN/COORDINATOR: list certificates
+// ADMIN/COORDINATOR: list certificates (auto-syncs eligible PendingApproval records idempotently)
 router.get(
   '/',
   requireAuth,
@@ -606,9 +612,29 @@ router.get(
         if (!workshop) throw new AppError('Workshop not found', 404, 'WORKSHOP_NOT_FOUND');
         assertCanManageWorkshop(req.user!, workshop);
         filter.workshopId = workshop._id;
-      } else if (req.user!.role === 'Coordinator') {
-        const assigned = await WorkshopModel.find({ coordinatorIds: req.user!._id }).select('_id');
-        filter.workshopId = { $in: assigned.map((w) => w._id) };
+
+        if (workshop.status === 'Completed') {
+          await syncPendingCertificatesForWorkshop(workshop._id, {
+            actorId: req.user!._id,
+            actorRole: req.user!.role,
+            ipAddress: req.ip,
+          });
+        }
+      } else {
+        const wsFilter: Record<string, unknown> = { status: 'Completed' };
+        if (req.user!.role === 'Coordinator') {
+          wsFilter.coordinatorIds = req.user!._id;
+          const assigned = await WorkshopModel.find({ coordinatorIds: req.user!._id }).select('_id');
+          filter.workshopId = { $in: assigned.map((w) => w._id) };
+        }
+        const completedWorkshops = await WorkshopModel.find(wsFilter).select('_id');
+        for (const cw of completedWorkshops) {
+          await syncPendingCertificatesForWorkshop(cw._id, {
+            actorId: req.user!._id,
+            actorRole: req.user!.role,
+            ipAddress: req.ip,
+          });
+        }
       }
       if (typeof req.query.status === 'string') {
         filter.status = req.query.status;

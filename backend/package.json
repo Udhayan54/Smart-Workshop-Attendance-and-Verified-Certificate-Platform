@@ -8,7 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/phase2.auth.test.ts tests/phase3_8.e2e.test.ts tests/security_roles_workflows.test.ts tests/swagger_and_negative.test.ts",
+    "test": "tsx --test tests/phase2.auth.test.ts tests/phase3_8.e2e.test.ts tests/security_roles_workflows.test.ts tests/swagger_and_negative.test.ts tests/certificate_approval_workflow.test.ts",
     "seed": "tsx src/seeders/seedWorkshops.ts",
     "seed:admin": "tsx src/seeders/seedAdmin.ts",
     "seed:demo": "tsx src/seeders/seedDemo.ts"

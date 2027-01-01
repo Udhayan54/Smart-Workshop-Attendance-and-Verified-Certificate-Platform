@@ -10,6 +10,7 @@ import { RegistrationModel } from '../registrations/registration.model';
 import { SessionModel } from '../sessions/session.model';
 import { assertCanManageWorkshop, isStaffAssignedToSession } from '../workshops/workshop.helpers';
 import { WorkshopModel } from '../workshops/workshop.model';
+import { syncPendingCertificatesForWorkshop } from '../certificates/certificate.helpers';
 import { ATTENDANCE_STATUSES, AttendanceModel } from './attendance.model';
 
 const router = Router();
@@ -371,9 +372,21 @@ router.post(
         ipAddress: req.ip,
       });
 
+      // If this completes the last unfinalized session of a Completed workshop,
+      // idempotently create PendingApproval certificate records for eligible students.
+      const pendingSync = await syncPendingCertificatesForWorkshop(workshop._id, {
+        actorId: req.user!._id,
+        actorRole: req.user!.role,
+        ipAddress: req.ip,
+      });
+
       sendSuccess(
         res,
-        { session, autoMarkedAbsentCount: unmarkedDocs.length },
+        {
+          session,
+          autoMarkedAbsentCount: unmarkedDocs.length,
+          pendingCertificatesCreated: pendingSync.createdCount,
+        },
         'Session attendance finalized',
         200
       );

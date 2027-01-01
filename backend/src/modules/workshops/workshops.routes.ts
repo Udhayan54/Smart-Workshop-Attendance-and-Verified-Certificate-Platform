@@ -10,6 +10,7 @@ import { logAudit } from '../../common/utils/audit';
 import { sendSuccess } from '../../common/utils/response';
 import { resolveSafeFilePath, workshopImageUpload } from '../../common/utils/storage';
 import { CategoryModel } from '../categories/category.model';
+import { syncPendingCertificatesForWorkshop } from '../certificates/certificate.helpers';
 import { SessionModel } from '../sessions/session.model';
 import { UserModel } from '../users/user.model';
 import { assertCanManageWorkshop, isStaffAssignedToWorkshop } from './workshop.helpers';
@@ -512,7 +513,24 @@ for (const action of ['complete', 'cancel', 'archive'] as const) {
           ipAddress: req.ip,
         });
 
-        sendSuccess(res, { workshop }, `Workshop ${cfg.status.toLowerCase()}`, 200);
+        let pendingCertificatesCreated = 0;
+        if (action === 'complete') {
+          const pendingSync = await syncPendingCertificatesForWorkshop(workshop._id, {
+            actorId: req.user!._id,
+            actorRole: req.user!.role,
+            ipAddress: req.ip,
+          });
+          pendingCertificatesCreated = pendingSync.createdCount;
+        }
+
+        sendSuccess(
+          res,
+          action === 'complete'
+            ? { workshop, pendingCertificatesCreated }
+            : { workshop },
+          `Workshop ${cfg.status.toLowerCase()}`,
+          200
+        );
       } catch (err) {
         next(err);
       }
