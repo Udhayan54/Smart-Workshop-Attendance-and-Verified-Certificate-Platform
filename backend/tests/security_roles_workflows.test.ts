@@ -647,5 +647,92 @@ describe('Security Regression, 5-Role Matrix, Workflows & 75% Certificate Eligib
       data: { status: string };
     };
     assert.equal(verifyRevoked.data.status, 'Revoked');
+
+    // Rejecting an already Issued certificate via /:id/reject must fail with 400
+    const rejectIssued = await fetch(`${baseUrl}/certificates/${aboveCert.id}/reject`, {
+      method: 'POST',
+      headers: authHeaders(admin),
+      body: JSON.stringify({ reason: 'Cannot reject issued' }),
+    });
+    assert.equal(rejectIssued.status, 400);
+  });
+
+  it('Pending -> Rejected workflow prevents issuance and marks certificate Rejected', async () => {
+    const s1 = await registerStudent('Reject Student', 'reject.stu@sec.test');
+
+    const wRes = await fetch(`${baseUrl}/workshops`, {
+      method: 'POST',
+      headers: authHeaders(admin),
+      body: JSON.stringify({
+        categoryId,
+        title: 'Reject Flow Workshop',
+        slug: 'reject-flow-workshop',
+        description: 'Workshop to verify Pending to Rejected certificate workflow.',
+        mode: 'online',
+        onlineMeetingLink: 'https://meet.example.com/reject',
+        capacity: 10,
+        eligibilityPercentage: 75,
+        coordinatorIds: [coordA.userId],
+      }),
+    });
+    assert.equal(wRes.status, 201);
+    const wid = ((await wRes.json()) as { data: { workshop: { id: string } } }).data.workshop.id;
+
+    const sessRes = await fetch(`${baseUrl}/sessions`, {
+      method: 'POST',
+      headers: authHeaders(admin),
+      body: JSON.stringify({
+        workshopId: wid,
+        title: 'Only Session',
+        startTime: new Date(Date.now() - 7200_000).toISOString(),
+        endTime: new Date(Date.now() - 3600_000).toISOString(),
+      }),
+    });
+    assert.equal(sessRes.status, 201);
+    const sid = ((await sessRes.json()) as { data: { session: { id: string } } }).data.session.id;
+
+    await fetch(`${baseUrl}/workshops/${wid}/publish`, { method: 'POST', headers: authHeaders(admin) });
+    const regRes = await fetch(`${baseUrl}/registrations`, {
+      method: 'POST',
+      headers: authHeaders(s1),
+      body: JSON.stringify({ workshopId: wid, certificateConsent: true }),
+    });
+    const regId = ((await regRes.json()) as { data: { registration: { id: string } } }).data.registration.id;
+
+    await fetch(`${baseUrl}/attendance/manual`, {
+      method: 'POST',
+      headers: authHeaders(coordA),
+      body: JSON.stringify({ sessionId: sid, registrationId: regId, status: 'Present' }),
+    });
+    await fetch(`${baseUrl}/attendance/sessions/${sid}/finalize`, { method: 'POST', headers: authHeaders(coordA) });
+    await fetch(`${baseUrl}/workshops/${wid}/complete`, { method: 'POST', headers: authHeaders(admin) });
+
+    // Submit batch -> creates PendingApproval
+    const subRes = await fetch(`${baseUrl}/certificates/submit-batch`, {
+      method: 'POST',
+      headers: authHeaders(coordA),
+      body: JSON.stringify({ workshopId: wid }),
+    });
+    assert.equal(subRes.status, 201);
+    const pendingCertId = ((await subRes.json()) as { data: { certificates: Array<{ id: string }> } }).data.certificates[0].id;
+
+    // Admin rejects PendingApproval -> Rejected
+    const rejRes = await fetch(`${baseUrl}/certificates/${pendingCertId}/reject`, {
+      method: 'POST',
+      headers: authHeaders(admin),
+      body: JSON.stringify({ reason: 'Incomplete project submission' }),
+    });
+    assert.equal(rejRes.status, 200);
+    const rejData = (await rejRes.json()) as { data: { certificate: { status: string; revokeReason: string } } };
+    assert.equal(rejData.data.certificate.status, 'Rejected');
+    assert.equal(rejData.data.certificate.revokeReason, 'Incomplete project submission');
+
+    // Rejected certificate cannot be issued afterward
+    const issueRejected = await fetch(`${baseUrl}/certificates/issue`, {
+      method: 'POST',
+      headers: authHeaders(admin),
+      body: JSON.stringify({ registrationId: regId }),
+    });
+    assert.equal(issueRejected.status, 400);
   });
 });
