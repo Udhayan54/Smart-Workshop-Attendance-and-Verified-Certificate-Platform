@@ -108,6 +108,13 @@ const revokeSchema = z.object({
   }),
 });
 
+const rejectRegistrationSchema = z.object({
+  body: z.object({
+    registrationId: z.string().refine((v) => Types.ObjectId.isValid(v), 'Invalid registration ID'),
+    reason: z.string().trim().min(3, 'Rejection reason is required').max(500),
+  }),
+});
+
 // PUBLIC: verify certificate by certificateId (limited info only; no email/phone)
 router.get('/verify/:certificateId', async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -301,6 +308,9 @@ router.post(
         if (existing.status === 'Revoked') {
           throw new AppError('Certificate was revoked and cannot be reissued', 400, 'CERTIFICATE_REVOKED');
         }
+        if (existing.status === 'Rejected') {
+          throw new AppError('Certificate request was rejected and cannot be issued', 400, 'CERTIFICATE_REJECTED');
+        }
         existing.issuedBy = req.user!._id;
         existing.issuedAt = new Date();
         const rendered = await renderAndSavePdf(existing);
@@ -400,7 +410,7 @@ router.post(
         }
 
         let cert = await CertificateModel.findOne({ registrationId: reg._id });
-        if (cert && (cert.status === 'Issued' || cert.status === 'Revoked')) {
+        if (cert && (cert.status === 'Issued' || cert.status === 'Revoked' || cert.status === 'Rejected')) {
           skipped += 1;
           continue;
         }
@@ -537,6 +547,141 @@ router.get(
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${cert.certificateId}.pdf"`);
       res.sendFile(fullPath);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ADMIN: reject an eligible registration directly (creates or updates certificate to Rejected)
+router.post(
+  '/reject',
+  requireAuth,
+  requireCsrf,
+  requireRoles('Administrator'),
+  validate(rejectRegistrationSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const reg = await RegistrationModel.findById(req.body.registrationId).populate(
+        'studentId',
+        'name email'
+      );
+      if (!reg || reg.status !== 'Confirmed') {
+        throw new AppError('Confirmed registration not found', 404, 'REGISTRATION_NOT_FOUND');
+      }
+      const workshop = await assertWorkshopReadyForCertificates(reg.workshopId);
+
+      const student = reg.studentId as unknown as { _id: Types.ObjectId; name: string; email: string };
+      const calc = await calculateEligibility(workshop._id, student._id);
+
+      let cert = await CertificateModel.findOne({ registrationId: reg._id });
+      if (cert) {
+        if (cert.status === 'Issued') {
+          throw new AppError('Issued certificate must be revoked, not rejected', 400, 'ALREADY_ISSUED');
+        }
+        if (cert.status === 'Revoked' || cert.status === 'Rejected') {
+          throw new AppError(`Certificate is already ${cert.status.toLowerCase()}`, 400, 'ALREADY_FINALIZED');
+        }
+        cert.status = 'Rejected';
+        cert.revokedAt = new Date();
+        cert.revokedBy = req.user!._id;
+        cert.revokeReason = req.body.reason;
+        await cert.save();
+      } else {
+        cert = await CertificateModel.create({
+          certificateId: generateCertificateId(),
+          verificationToken: generateVerificationToken(),
+          workshopId: workshop._id,
+          registrationId: reg._id,
+          studentId: student._id,
+          studentNameSnapshot: student.name,
+          workshopTitleSnapshot: workshop.title,
+          attendancePercentageSnapshot: calc.attendancePercentage,
+          consentToDisplayName: reg.certificateConsent,
+          status: 'Rejected',
+          revokedAt: new Date(),
+          revokedBy: req.user!._id,
+          revokeReason: req.body.reason,
+        });
+      }
+
+      await notifyUser({
+        userId: cert.studentId,
+        eventKey: `certificate_rejected:${cert._id.toString()}`,
+        type: 'certificate_revoked',
+        title: 'Certificate Request Rejected',
+        message: `Your certificate request for "${workshop.title}" was rejected. Reason: ${req.body.reason}`,
+        metadata: { certificateId: cert.certificateId },
+      });
+
+      await logAudit({
+        actorId: req.user!._id,
+        actorRole: req.user!.role,
+        action: 'CERTIFICATE_REJECTED',
+        entityType: 'Certificate',
+        entityId: cert._id,
+        reason: req.body.reason,
+        metadata: { certificateId: cert.certificateId },
+        ipAddress: req.ip,
+      });
+
+      sendSuccess(res, { certificate: cert }, 'Certificate request rejected', 200);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ADMIN: reject a pending certificate record with mandatory reason
+router.post(
+  '/:id/reject',
+  requireAuth,
+  requireCsrf,
+  requireRoles('Administrator'),
+  validate(revokeSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!Types.ObjectId.isValid(req.params.id)) {
+        throw new AppError('Invalid certificate ID', 400, 'INVALID_ID');
+      }
+      const cert = await CertificateModel.findById(req.params.id);
+      if (!cert) {
+        throw new AppError('Certificate not found', 404, 'CERTIFICATE_NOT_FOUND');
+      }
+      if (cert.status === 'Issued') {
+        throw new AppError('Issued certificate must be revoked, not rejected', 400, 'ALREADY_ISSUED');
+      }
+      if (cert.status === 'Revoked' || cert.status === 'Rejected') {
+        throw new AppError(`Certificate is already ${cert.status.toLowerCase()}`, 400, 'ALREADY_FINALIZED');
+      }
+
+      cert.status = 'Rejected';
+      cert.revokedAt = new Date();
+      cert.revokedBy = req.user!._id;
+      cert.revokeReason = req.body.reason;
+      await cert.save();
+
+      await notifyUser({
+        userId: cert.studentId,
+        eventKey: `certificate_rejected:${cert._id.toString()}`,
+        type: 'certificate_revoked',
+        title: 'Certificate Request Rejected',
+        message: `Your certificate request (${cert.certificateId}) for "${cert.workshopTitleSnapshot}" was rejected. Reason: ${req.body.reason}`,
+        metadata: { certificateId: cert.certificateId },
+      });
+
+      await logAudit({
+        actorId: req.user!._id,
+        actorRole: req.user!.role,
+        action: 'CERTIFICATE_REJECTED',
+        entityType: 'Certificate',
+        entityId: cert._id,
+        reason: req.body.reason,
+        metadata: { certificateId: cert.certificateId },
+        ipAddress: req.ip,
+      });
+
+      sendSuccess(res, { certificate: cert }, 'Certificate request rejected', 200);
     } catch (err) {
       next(err);
     }

@@ -4,6 +4,7 @@ export const CERTIFICATE_STATUSES = [
   'PendingApproval',
   'Issued',
   'Failed',
+  'Rejected',
   'Revoked',
 ] as const;
 export type CertificateStatus = (typeof CERTIFICATE_STATUSES)[number];
