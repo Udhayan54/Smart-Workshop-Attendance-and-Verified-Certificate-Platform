@@ -540,24 +540,17 @@ export const WorkshopsPage = () => {
                           >
                             <Eye className="w-4 h-4" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(w)}
-                            title="Edit workshop"
-                            aria-label="Edit workshop"
-                            className="inline-flex items-center justify-center rounded-lg border border-[#E8EAE7] p-1.5 text-[#4A6866] hover:bg-[#EDF4F3] hover:text-[#013230] transition-colors"
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openStaffModal(w)}
-                            title="Assign trainers & coordinators"
-                            aria-label="Assign trainers & coordinators"
-                            className="inline-flex items-center justify-center rounded-lg border border-[#E8EAE7] p-1.5 text-[#4A6866] hover:bg-[#EDF4F3] hover:text-[#013230] transition-colors"
-                          >
-                            <UserPlus className="w-4 h-4" />
-                          </button>
+                          {w.status === 'Published' && (
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(w)}
+                              title="Edit workshop"
+                              aria-label="Edit workshop"
+                              className="inline-flex items-center justify-center rounded-lg border border-[#E8EAE7] p-1.5 text-[#4A6866] hover:bg-[#EDF4F3] hover:text-[#013230] transition-colors"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                          )}
                           {w.status === 'Draft' && (
                             <button
                               type="button"
@@ -787,13 +780,13 @@ export const WorkshopsPage = () => {
                         className="inline-flex items-center gap-1 rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        Add Session
+                        Add New Session
                       </button>
                     </div>
 
                     {draftSessions.length === 0 ? (
                       <p className="text-xs text-rose-600">
-                        No sessions added. Click &ldquo;+ Add Session&rdquo; to add at least one.
+                        No sessions added. Click &ldquo;+ Add New Session&rdquo; to add at least one.
                       </p>
                     ) : (
                       <div className="space-y-3">
