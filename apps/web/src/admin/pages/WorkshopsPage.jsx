@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Rocket,
   Search,
+  Trash2,
   UserPlus,
   X,
   XCircle,
@@ -43,6 +44,8 @@ export const WorkshopsPage = () => {
 
   const [showCreate, setShowCreate] = useState(false);
   const [editingWorkshop, setEditingWorkshop] = useState(null);
+  const [createdWorkshopId, setCreatedWorkshopId] = useState(null);
+  const [modalError, setModalError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     categoryId: '',
@@ -55,6 +58,15 @@ export const WorkshopsPage = () => {
     capacity: 50,
     eligibilityPercentage: 75,
   });
+  const emptyDraftSession = () => ({
+    title: '',
+    date: '',
+    startTime: '',
+    endTime: '',
+    trainerId: '',
+    saved: false,
+  });
+  const [draftSessions, setDraftSessions] = useState([emptyDraftSession()]);
 
   const [detailWorkshop, setDetailWorkshop] = useState(null);
   const [detailSessions, setDetailSessions] = useState([]);
@@ -123,6 +135,8 @@ export const WorkshopsPage = () => {
 
   const openCreateModal = () => {
     setEditingWorkshop(null);
+    setCreatedWorkshopId(null);
+    setModalError(null);
     setForm({
       categoryId: categories[0]?._id || categories[0]?.id || '',
       title: '',
@@ -134,11 +148,14 @@ export const WorkshopsPage = () => {
       capacity: 50,
       eligibilityPercentage: 75,
     });
+    setDraftSessions([emptyDraftSession()]);
     setShowCreate(true);
   };
 
   const openEditModal = (w) => {
     setEditingWorkshop(w);
+    setCreatedWorkshopId(null);
+    setModalError(null);
     setForm({
       categoryId:
         typeof w.categoryId === 'object' && w.categoryId !== null
@@ -156,10 +173,57 @@ export const WorkshopsPage = () => {
     setShowCreate(true);
   };
 
+  const handleAddDraftSession = () => {
+    setModalError(null);
+    setDraftSessions((prev) => [...prev, emptyDraftSession()]);
+  };
+
+  const handleRemoveDraftSession = (index) => {
+    setModalError(null);
+    setDraftSessions((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleDraftSessionChange = (index, field, value) => {
+    setModalError(null);
+    setDraftSessions((prev) =>
+      prev.map((s, i) => (i === index ? { ...s, [field]: value } : s))
+    );
+  };
+
+  const validateDraftSessions = () => {
+    if (draftSessions.length < 1) {
+      return 'At least one session is required before creating a draft workshop.';
+    }
+    for (let i = 0; i < draftSessions.length; i += 1) {
+      const s = draftSessions[i];
+      if (s.saved) continue;
+      const num = i + 1;
+      if (!s.title.trim() || s.title.trim().length < 2) {
+        return `Session ${num}: Title must be at least 2 characters.`;
+      }
+      if (!s.date) {
+        return `Session ${num}: Date is required.`;
+      }
+      if (!s.startTime || !s.endTime) {
+        return `Session ${num}: Start time and end time are required.`;
+      }
+      const startDt = new Date(`${s.date}T${s.startTime}`);
+      const endDt = new Date(`${s.date}T${s.endTime}`);
+      if (Number.isNaN(startDt.getTime()) || Number.isNaN(endDt.getTime())) {
+        return `Session ${num}: Invalid date or time.`;
+      }
+      if (endDt <= startDt) {
+        return `Session ${num}: End time must be later than start time.`;
+      }
+    }
+    return null;
+  };
+
   const handleSaveWorkshop = async (e) => {
     e.preventDefault();
     setSaving(true);
     setError(null);
+    setModalError(null);
     setSuccess(null);
     try {
       const payload = {
@@ -180,14 +244,59 @@ export const WorkshopsPage = () => {
           prev.map((w) => ((w.id || w._id) === (updated.id || updated._id) ? updated : w))
         );
         setSuccess(`Workshop "${updated.title}" updated.`);
-      } else {
-        const res = await api.post('/workshops', payload);
-        setWorkshops((prev) => [res.data.data.workshop, ...prev]);
-        setSuccess(`Draft workshop "${res.data.data.workshop.title}" created.`);
+        setShowCreate(false);
+        return;
       }
+
+      const sessionValidationErr = validateDraftSessions();
+      if (sessionValidationErr) {
+        setModalError(sessionValidationErr);
+        return;
+      }
+
+      let workshopId = createdWorkshopId;
+      let createdTitle = form.title.trim();
+
+      if (!workshopId) {
+        const wsRes = await api.post('/workshops', payload);
+        const createdWs = wsRes.data.data.workshop;
+        workshopId = createdWs.id || createdWs._id;
+        createdTitle = createdWs.title;
+        setCreatedWorkshopId(workshopId);
+        setWorkshops((prev) => [createdWs, ...prev]);
+      }
+
+      const updatedSessions = [...draftSessions];
+      for (let i = 0; i < updatedSessions.length; i += 1) {
+        const s = updatedSessions[i];
+        if (s.saved) continue;
+        try {
+          await api.post('/sessions', {
+            workshopId,
+            title: s.title.trim(),
+            trainerId: s.trainerId || null,
+            startTime: new Date(`${s.date}T${s.startTime}`).toISOString(),
+            endTime: new Date(`${s.date}T${s.endTime}`).toISOString(),
+          });
+          updatedSessions[i] = { ...s, saved: true };
+          setDraftSessions([...updatedSessions]);
+        } catch (sessErr) {
+          setDraftSessions([...updatedSessions]);
+          const msg = getApiErrorMessage(sessErr, 'Failed to create session');
+          setModalError(
+            `Workshop "${createdTitle}" was saved, but Session ${i + 1} failed: ${msg}. Fix it and click Retry Save Sessions (no duplicate workshop will be created).`
+          );
+          return;
+        }
+      }
+
+      setCreatedWorkshopId(null);
+      setSuccess(
+        `Draft workshop "${createdTitle}" and ${updatedSessions.length} session(s) created.`
+      );
       setShowCreate(false);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to save workshop'));
+      setModalError(getApiErrorMessage(err, 'Failed to save workshop'));
     } finally {
       setSaving(false);
     }
@@ -512,7 +621,7 @@ export const WorkshopsPage = () => {
       {/* Create / Edit Workshop Modal */}
       {showCreate && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-xl rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold text-slate-900">
                 {editingWorkshop ? 'Edit Workshop' : 'Create Draft Workshop'}
@@ -525,6 +634,16 @@ export const WorkshopsPage = () => {
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {modalError && (
+              <div className="mb-4">
+                <AlertBanner
+                  type="error"
+                  message={modalError}
+                  onDismiss={() => setModalError(null)}
+                />
+              </div>
+            )}
 
             {categories.length === 0 ? (
               <AlertBanner
@@ -653,6 +772,147 @@ export const WorkshopsPage = () => {
                   </div>
                 </div>
 
+                {!editingWorkshop && (
+                  <div className="border-t border-slate-200 pt-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-semibold text-slate-900">Sessions *</h3>
+                        <p className="text-xs text-slate-500">
+                          Add at least one session so this workshop can be published.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAddDraftSession}
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add Session
+                      </button>
+                    </div>
+
+                    {draftSessions.length === 0 ? (
+                      <p className="text-xs text-rose-600">
+                        No sessions added. Click &ldquo;+ Add Session&rdquo; to add at least one.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {draftSessions.map((sess, idx) => (
+                          <div
+                            key={idx}
+                            className={`rounded-xl border p-3.5 space-y-2.5 ${
+                              sess.saved
+                                ? 'bg-emerald-50/50 border-emerald-200'
+                                : 'bg-slate-50 border-slate-200'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-semibold text-slate-900">
+                                Session {idx + 1} {sess.saved ? '· Saved' : ''}
+                              </span>
+                              {!sess.saved && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveDraftSession(idx)}
+                                  title="Remove session"
+                                  aria-label={`Remove session ${idx + 1}`}
+                                  className="inline-flex items-center gap-1 text-xs text-rose-600 hover:text-rose-700"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  Remove
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              <div>
+                                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                  Session Title *
+                                </label>
+                                <input
+                                  type="text"
+                                  disabled={sess.saved}
+                                  value={sess.title}
+                                  onChange={(e) =>
+                                    handleDraftSessionChange(idx, 'title', e.target.value)
+                                  }
+                                  placeholder="e.g. Day 1 Morning"
+                                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm disabled:bg-slate-100"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                  Trainer (Optional)
+                                </label>
+                                <select
+                                  disabled={sess.saved}
+                                  value={sess.trainerId}
+                                  onChange={(e) =>
+                                    handleDraftSessionChange(idx, 'trainerId', e.target.value)
+                                  }
+                                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm disabled:bg-slate-100"
+                                >
+                                  <option value="">Workshop default trainers</option>
+                                  {trainers.map((t) => (
+                                    <option key={t.id} value={t.id}>
+                                      {t.name} ({t.email})
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                              <div>
+                                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                  Session Date *
+                                </label>
+                                <input
+                                  type="date"
+                                  disabled={sess.saved}
+                                  value={sess.date}
+                                  onChange={(e) =>
+                                    handleDraftSessionChange(idx, 'date', e.target.value)
+                                  }
+                                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm disabled:bg-slate-100"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                  Start Time *
+                                </label>
+                                <input
+                                  type="time"
+                                  disabled={sess.saved}
+                                  value={sess.startTime}
+                                  onChange={(e) =>
+                                    handleDraftSessionChange(idx, 'startTime', e.target.value)
+                                  }
+                                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm disabled:bg-slate-100"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                  End Time *
+                                </label>
+                                <input
+                                  type="time"
+                                  disabled={sess.saved}
+                                  value={sess.endTime}
+                                  onChange={(e) =>
+                                    handleDraftSessionChange(idx, 'endTime', e.target.value)
+                                  }
+                                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm disabled:bg-slate-100"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="pt-2 flex justify-end gap-2">
                   <button
                     type="button"
@@ -666,7 +926,13 @@ export const WorkshopsPage = () => {
                     disabled={saving}
                     className="rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
                   >
-                    {saving ? 'Saving...' : editingWorkshop ? 'Save Changes' : 'Create Draft'}
+                    {saving
+                      ? 'Saving...'
+                      : editingWorkshop
+                        ? 'Save Changes'
+                        : createdWorkshopId
+                          ? 'Retry Save Sessions'
+                          : 'Create Draft'}
                   </button>
                 </div>
               </form>
