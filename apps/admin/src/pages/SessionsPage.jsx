@@ -188,16 +188,6 @@ export const SessionsPage = () => {
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
-          {canManage && (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#FF6A1F] hover:bg-[#E55A14] px-4 py-2 text-sm font-semibold text-[#092F2D] shadow-xs whitespace-nowrap"
-            >
-              <Plus className="w-4 h-4" />
-              New Session
-            </button>
-          )}
         </div>
       </div>
 

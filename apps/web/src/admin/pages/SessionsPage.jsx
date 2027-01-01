@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Loader2, Plus, RefreshCw, X } from 'lucide-react';
 import { AlertBanner } from '../components/StatusBanner';
 import { useAuth } from '@/context/AuthContext';
@@ -188,16 +188,6 @@ export const SessionsPage = () => {
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
-          {canManage && (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-violet-600/20"
-            >
-              <Plus className="w-4 h-4" />
-              New Session
-            </button>
-          )}
         </div>
       </div>
 
