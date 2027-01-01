@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { Router, Request, Response, NextFunction } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
+import { env } from '../../config/env';
 import { AppError } from '../../common/errors/AppError';
 import { requireAuth, requireCsrf, requireRoles } from '../../common/middleware/auth.middleware';
 import { validate } from '../../common/middleware/validate';
@@ -43,10 +44,49 @@ export async function dispatchTicketEmail(
 
   registration.emailAttempts += 1;
   try {
+    const qrBuffer = await QRCode.toBuffer(registration.ticketToken, {
+      type: 'png',
+      width: 240,
+      margin: 2,
+    });
+    const portalUrl = `${env.WEB_APP_URL}/student/registrations`;
     const sent = await sendMail({
       to: student.email,
       subject: `Workshop Ticket Confirmation - ${workshopTitle}`,
-      text: `Hello ${student.name},\n\nYour registration (${registration.registrationRef}) for "${workshopTitle}" is confirmed.\nTicket Reference: ${registration.ticketToken}\n\nPlease present your QR ticket at check-in.`,
+      text: `Hello ${student.name},\n\nYour registration (${registration.registrationRef}) for "${workshopTitle}" is confirmed.\nTicket Token: ${registration.ticketToken}\n\nPlease present your QR ticket at check-in.\nView your registrations: ${portalUrl}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
+          <h2 style="color: #013230; margin-top: 0;">Workshop Registration Confirmed</h2>
+          <p style="color: #374151;">Hello <strong>${student.name}</strong>,</p>
+          <p style="color: #374151;">Your registration for <strong>${workshopTitle}</strong> is confirmed.</p>
+          <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px;">
+            <tr>
+              <td style="padding: 8px; background: #f3f4f6; font-weight: bold;">Registration Ref</td>
+              <td style="padding: 8px; border: 1px solid #e5e7eb; font-family: monospace;">${registration.registrationRef}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px; background: #f3f4f6; font-weight: bold;">Ticket Token</td>
+              <td style="padding: 8px; border: 1px solid #e5e7eb; font-family: monospace;">${registration.ticketToken}</td>
+            </tr>
+          </table>
+          <div style="text-align: center; margin: 20px 0;">
+            <img src="cid:workshop-ticket-qr" alt="Workshop QR Ticket" width="200" height="200" style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px;" />
+            <p style="color: #6b7280; font-size: 12px; margin-top: 8px;">Present this QR code at workshop check-in.</p>
+          </div>
+          <p style="margin: 20px 0;">
+            <a href="${portalUrl}" style="background: #FF6A1F; color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: bold;">
+              View My Registrations
+            </a>
+          </p>
+        </div>
+      `,
+      attachments: [
+        {
+          filename: `${registration.registrationRef}-qr.png`,
+          content: qrBuffer,
+          cid: 'workshop-ticket-qr',
+        },
+      ],
     });
     if (sent) {
       registration.emailStatus = 'sent';

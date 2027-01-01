@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { CookieOptions, Response } from 'express';
 import { env } from '../../config/env';
+import { logger } from '../../config/logger';
 import { AppError } from '../../common/errors/AppError';
 import { generateSecureToken, hashToken } from '../../common/utils/crypto';
 import { sendMail } from '../../common/utils/mailer';
@@ -85,6 +86,32 @@ export async function registerStudent(input: RegisterInput): Promise<PublicUser>
     department: input.department ?? '',
     status: 'active',
   });
+
+  // Send welcome email after account creation; email failures never block registration.
+  try {
+    const loginUrl = `${env.WEB_APP_URL}/login`;
+    await sendMail({
+      to: user.email,
+      subject: 'Welcome to Smart Workshop Platform — Account Created',
+      text: `Hello ${user.name},\n\nYour student account has been created successfully.\nEmail: ${user.email}\n\nSign in to browse workshops and register: ${loginUrl}\n`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
+          <h2 style="color: #013230; margin-top: 0;">Welcome to Smart Workshop Platform</h2>
+          <p style="color: #374151;">Hello <strong>${user.name}</strong>,</p>
+          <p style="color: #374151;">Your student account has been registered successfully.</p>
+          <p style="color: #374151;"><strong>Registered Email:</strong> ${user.email}</p>
+          <p style="margin: 24px 0;">
+            <a href="${loginUrl}" style="background: #FF6A1F; color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: bold;">
+              Sign In &amp; Browse Workshops
+            </a>
+          </p>
+          <p style="color: #6b7280; font-size: 12px;">If you did not create this account, please ignore this email.</p>
+        </div>
+      `,
+    });
+  } catch (err) {
+    logger.warn({ err, email: user.email }, 'Failed to send welcome email after registration');
+  }
 
   return toPublicUser(user);
 }
