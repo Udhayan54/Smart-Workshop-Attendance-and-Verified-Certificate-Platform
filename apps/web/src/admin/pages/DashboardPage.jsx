@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { DonutChartCard } from '@/components/charts/AnalyticsCharts';
+import { ScrollReveal, TiltCard } from '@/components/motion/InteractiveMotion';
 import { AlertBanner } from '../components/StatusBanner';
 import { api, getApiErrorMessage } from '../services/api';
 
@@ -219,28 +220,30 @@ export const DashboardPage = () => {
             {statCards.map((card) => {
               const Icon = card.icon;
               return (
-                <Link
-                  key={card.label}
-                  to={card.to}
-                  className="card flex items-center justify-between p-5 hover:border-teal-deep/25 hover:shadow-card-hover"
-                >
-                  <div>
-                    <p className="text-xs font-medium text-teal-muted">{card.label}</p>
-                    <p className="mt-1.5 text-2xl font-bold tabular-nums text-teal-deep">
-                      {card.value}
-                    </p>
-                  </div>
-                  <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${card.iconBg}`}
+                <TiltCard key={card.label} maxTilt={5} className="rounded-2xl">
+                  <Link
+                    to={card.to}
+                    className="card flex h-full items-center justify-between p-5 hover:border-teal-deep/25 hover:shadow-card-hover"
                   >
-                    <Icon className="h-5 w-5" />
-                  </div>
-                </Link>
+                    <div>
+                      <p className="text-xs font-medium text-teal-muted">{card.label}</p>
+                      <p className="mt-1.5 text-2xl font-bold tabular-nums text-teal-deep">
+                        {card.value}
+                      </p>
+                    </div>
+                    <div
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${card.iconBg}`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+                  </Link>
+                </TiltCard>
               );
             })}
           </div>
 
           {/* Platform Analytics Filter Bar */}
+          <ScrollReveal>
           <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-sm font-semibold text-teal-deep">Platform Analytics</h2>
@@ -317,6 +320,7 @@ export const DashboardPage = () => {
               </div>
             </section>
           </div>
+          </ScrollReveal>
         </>
       )}
     </div>

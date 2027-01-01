@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Award,
   BarChart3,
@@ -86,15 +87,26 @@ export const AdminLayout = () => {
             end={end}
             onClick={() => setSidebarOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
+              `relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
                 isActive
-                  ? 'bg-accent font-semibold text-white shadow-sm'
+                  ? 'font-semibold text-white'
                   : 'font-medium text-white/85 hover:bg-white/10 hover:text-white'
               }`
             }
           >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span className="flex-1 truncate">{label}</span>
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <motion.span
+                    layoutId="admin-nav-pill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 -z-10 rounded-xl bg-accent shadow-sm"
+                  />
+                )}
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

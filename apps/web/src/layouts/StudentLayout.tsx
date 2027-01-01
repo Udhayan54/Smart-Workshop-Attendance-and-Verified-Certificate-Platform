@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Award,
   Bell,
@@ -9,6 +10,8 @@ import {
   LifeBuoy,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Ticket,
   User,
   X,
@@ -18,6 +21,7 @@ import { useToast } from '@/context/ToastContext';
 import { supportService } from '@/services/endpoints';
 import { cn } from '@/utils/format';
 import { HeaderProfileBadge } from '@/components/layout/HeaderProfileBadge';
+import { PageTransition } from '@/components/motion/InteractiveMotion';
 
 const SIDEBAR_ITEMS = [
   { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -34,7 +38,9 @@ export function StudentLayout() {
   const { logout } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
@@ -72,7 +78,7 @@ export function StudentLayout() {
     navigate('/');
   };
 
-  const renderNavLinks = (onNavigate?: () => void) => (
+  const renderNavLinks = (onNavigate?: () => void, isCollapsed = false) => (
     <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Student portal navigation">
       {SIDEBAR_ITEMS.map((item) => {
         const Icon = item.icon;
@@ -82,23 +88,36 @@ export function StudentLayout() {
             key={item.to}
             to={item.to}
             onClick={onNavigate}
+            title={isCollapsed ? item.label : undefined}
             className={({ isActive }) =>
               cn(
                 'relative flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                isCollapsed && 'justify-center px-2',
                 isActive
-                  ? 'bg-cream-light font-semibold text-teal-deep before:absolute before:bottom-2 before:left-0 before:top-2 before:w-1 before:rounded-r-full before:bg-accent'
+                  ? 'font-semibold text-teal-deep'
                   : 'text-teal-dark hover:bg-cream-light hover:text-teal-deep'
               )
             }
           >
-            <span className="flex items-center gap-3">
-              <Icon className="h-4 w-4 shrink-0" />
-              {item.label}
-            </span>
-            {showBadge && (
-              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-white tabular-nums">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <motion.span
+                    layoutId="student-nav-pill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 -z-10 rounded-xl bg-cream-light before:absolute before:bottom-2 before:left-0 before:top-2 before:w-1 before:rounded-r-full before:bg-accent"
+                  />
+                )}
+                <span className="flex items-center gap-3">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {!isCollapsed && <span>{item.label}</span>}
+                </span>
+                {showBadge && !isCollapsed && (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-white tabular-nums">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </>
             )}
           </NavLink>
         );
@@ -114,26 +133,56 @@ export function StudentLayout() {
       >
         Skip to main content
       </a>
-      {/* Desktop Sidebar (sticky full-height so nav & Logout stay constantly visible) */}
-      <aside className="no-print hidden w-64 shrink-0 flex-col border-r border-surface-gray bg-white lg:sticky lg:top-0 lg:flex lg:h-screen">
-        <div className="flex h-16 items-center gap-2.5 border-b border-surface-gray px-5">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-deep text-white">
-              <Award className="h-4 w-4 text-accent" />
-            </div>
-            <div className="leading-tight">
-              <span className="block text-sm font-bold text-teal-deep">Smart Workshop</span>
-              <span className="block text-[11px] text-teal-muted">Student Portal</span>
-            </div>
-          </Link>
+      {/* Desktop Sidebar (sticky full-height, collapsible) */}
+      <aside
+        className={cn(
+          'no-print hidden shrink-0 flex-col border-r border-surface-gray bg-white transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen',
+          collapsed ? 'w-[76px]' : 'w-64'
+        )}
+      >
+        <div
+          className={cn(
+            'flex h-16 items-center border-b border-surface-gray',
+            collapsed ? 'justify-center px-2' : 'justify-between px-4'
+          )}
+        >
+          {!collapsed && (
+            <Link to="/" className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-deep text-white">
+                <Award className="h-4 w-4 text-accent" />
+              </div>
+              <div className="leading-tight">
+                <span className="block text-sm font-bold text-teal-deep">Smart Workshop</span>
+                <span className="block text-[11px] text-teal-muted">Student Portal</span>
+              </div>
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            className="rounded-xl p-1.5 text-teal-muted hover:bg-cream-light hover:text-teal-deep"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
         </div>
 
-        {renderNavLinks()}
+        {renderNavLinks(undefined, collapsed)}
 
-        <div className="border-t border-surface-gray p-4">
-          <button type="button" onClick={handleLogout} className="btn-secondary w-full py-2">
+        <div className="border-t border-surface-gray p-3">
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Logout"
+            className={cn('btn-secondary w-full py-2', collapsed && 'px-0')}
+          >
             <LogOut className="h-4 w-4" />
-            Logout
+            {!collapsed && <span>Logout</span>}
           </button>
         </div>
       </aside>
@@ -212,9 +261,11 @@ export function StudentLayout() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 animate-fade-in focus:outline-none"
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 focus:outline-none"
         >
-          <Outlet context={{ setUnreadCount }} />
+          <PageTransition routeKey={pathname}>
+            <Outlet context={{ setUnreadCount }} />
+          </PageTransition>
         </main>
       </div>
     </div>

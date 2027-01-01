@@ -19,6 +19,7 @@ import { CertificateVerificationResult } from '@/types/api';
 import { formatDate } from '@/utils/format';
 import { PageHeader } from '@/components/common/PageHeader';
 import { PageLoader } from '@/components/common/LoadingState';
+import { Interactive3DCertificate } from '@/components/motion/InteractiveMotion';
 
 const ISSUING_ORG = 'Smart Workshop Attendance & Verified Certificate Platform';
 const REFERENCE_CERTIFICATES = [
@@ -377,12 +378,13 @@ export function VerifyCertificatePage() {
               </dl>
             </div>
 
-            {/* Decorative Certificate Preview */}
-            <section
-              aria-label="Certificate Preview"
-              className="rounded-2xl border-4 border-teal-deep bg-white p-2 shadow-card sm:p-3"
-            >
-              <div className="rounded-xl border-2 border-accent/60 bg-gradient-to-br from-cream-light/70 via-white to-cream-light/50 p-6 sm:p-10">
+            {/* Decorative Interactive 3D Certificate Preview */}
+            <Interactive3DCertificate>
+              <section
+                aria-label="Certificate Preview"
+                className="rounded-2xl border-4 border-teal-deep bg-white p-2 shadow-card sm:p-3"
+              >
+                <div className="rounded-xl border-2 border-accent/60 bg-gradient-to-br from-cream-light/70 via-white to-cream-light/50 p-6 sm:p-10">
                 <div className="flex flex-col items-center text-center">
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-deep text-white">
@@ -435,7 +437,8 @@ export function VerifyCertificatePage() {
                   </div>
                 </div>
               </div>
-            </section>
+              </section>
+            </Interactive3DCertificate>
           </>
         )}
 

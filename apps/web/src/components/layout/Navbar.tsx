@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Award, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { getHomePathForRole } from '@/routes/ProtectedRoute';
 import { cn } from '@/utils/format';
+import { MagneticWrapper } from '@/components/motion/InteractiveMotion';
 
 const NAV_LINKS = [
   { to: '/', label: 'Home' },
@@ -64,12 +66,23 @@ export function Navbar() {
                 cn(
                   'relative rounded-xl px-3 py-2 text-sm font-medium transition-colors',
                   isActive
-                    ? 'bg-cream-light font-semibold text-teal-deep after:absolute after:bottom-1 after:left-3 after:right-3 after:h-0.5 after:rounded-full after:bg-accent'
+                    ? 'font-semibold text-teal-deep'
                     : 'text-teal-dark hover:bg-cream-light hover:text-teal-deep'
                 )
               }
             >
-              {link.label}
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <motion.span
+                      layoutId="public-nav-pill"
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 -z-10 rounded-xl bg-cream-light after:absolute after:bottom-1 after:left-3 after:right-3 after:h-0.5 after:rounded-full after:bg-accent"
+                    />
+                  )}
+                  {link.label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -105,9 +118,11 @@ export function Navbar() {
               <Link to="/login" className="btn-ghost">
                 Login
               </Link>
-              <Link to="/signup" className="btn-primary py-2">
-                Register
-              </Link>
+              <MagneticWrapper>
+                <Link to="/signup" className="btn-primary py-2">
+                  Register
+                </Link>
+              </MagneticWrapper>
             </>
           )}
         </div>

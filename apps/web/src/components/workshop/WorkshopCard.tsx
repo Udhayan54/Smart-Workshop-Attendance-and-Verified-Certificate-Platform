@@ -10,6 +10,7 @@ import {
   getWorkshopImageUrl,
 } from '@/utils/format';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { TiltCard } from '@/components/motion/InteractiveMotion';
 
 export function WorkshopCard({ workshop }: { workshop: Workshop }) {
   const [imageError, setImageError] = useState(false);
@@ -18,7 +19,8 @@ export function WorkshopCard({ workshop }: { workshop: Workshop }) {
   const categoryName = getCategoryName(workshop.categoryId);
 
   return (
-    <article className="card group flex h-full flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-teal-deep/25 hover:shadow-card-hover">
+    <TiltCard maxTilt={6} className="rounded-2xl">
+      <article className="card group flex h-full flex-col overflow-hidden transition-all duration-300 hover:border-teal-deep/25 hover:shadow-card-hover">
       <div className="relative h-44 w-full overflow-hidden bg-cream-light">
         {imageUrl && !imageError ? (
           <img
@@ -93,6 +95,7 @@ export function WorkshopCard({ workshop }: { workshop: Workshop }) {
           </Link>
         </div>
       </div>
-    </article>
+      </article>
+    </TiltCard>
   );
 }

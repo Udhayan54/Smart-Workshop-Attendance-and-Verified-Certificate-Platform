@@ -37,6 +37,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { PageLoader } from '@/components/common/LoadingState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { ScrollReveal, TiltCard } from '@/components/motion/InteractiveMotion';
 import {
   CHART_COLORS,
   ComparisonBarChartCard,
@@ -269,22 +270,25 @@ export function DashboardPage() {
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
-            <div key={stat.label} className="card flex items-center justify-between p-5">
-              <div>
-                <p className="text-xs font-medium text-slate-500">{stat.label}</p>
-                <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">
-                  {stat.value}
-                </p>
+            <TiltCard key={stat.label} maxTilt={5} className="rounded-2xl">
+              <div className="card flex h-full items-center justify-between p-5">
+                <div>
+                  <p className="text-xs font-medium text-slate-500">{stat.label}</p>
+                  <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">
+                    {stat.value}
+                  </p>
+                </div>
+                <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.tone}`}>
+                  <Icon className="h-5 w-5" />
+                </div>
               </div>
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.tone}`}>
-                <Icon className="h-5 w-5" />
-              </div>
-            </div>
+            </TiltCard>
           );
         })}
       </div>
 
       {/* Analytics Filter & Charts */}
+      <ScrollReveal>
       <div className="space-y-4">
         <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -328,6 +332,7 @@ export function DashboardPage() {
           emptyMessage="Register for a workshop to compare attendance."
         />
       </div>
+      </ScrollReveal>
 
       {/* Quick Actions */}
       <div className="card p-5">
