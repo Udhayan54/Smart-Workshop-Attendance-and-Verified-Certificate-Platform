@@ -152,9 +152,10 @@ export const RegistrationsPage = () => {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {registrations.map((reg) => {
+                    const regId = reg.id || reg._id;
                     const student = typeof reg.studentId === 'object' ? reg.studentId : null;
                     const workshop = typeof reg.workshopId === 'object' ? reg.workshopId : null;
-                    return (<tr key={reg._id} className="hover:bg-slate-50/70">
+                    return (<tr key={regId} className="hover:bg-slate-50/70">
                           <td className="px-5 py-3.5 font-mono text-xs font-semibold text-slate-800">
                             {reg.registrationRef}
                           </td>
@@ -175,11 +176,11 @@ export const RegistrationsPage = () => {
                           </td>
                           <td className="px-5 py-3.5 text-right space-x-2">
                             {reg.status === 'Confirmed' && (<>
-                                <button type="button" onClick={() => void handleResendEmail(reg._id, reg.registrationRef)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                                <button type="button" onClick={() => void handleResendEmail(regId, reg.registrationRef)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
                                   <Mail className="w-3.5 h-3.5"/>
                                   Resend
                                 </button>
-                                <button type="button" onClick={() => void handleCancel(reg._id, reg.registrationRef)} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50">
+                                <button type="button" onClick={() => void handleCancel(regId, reg.registrationRef)} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50">
                                   <XCircle className="w-3.5 h-3.5"/>
                                   Cancel
                                 </button>
